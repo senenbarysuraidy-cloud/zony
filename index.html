@@ -326,7 +326,11 @@ section.view{animation:rise .45s var(--ease)}
 <style>
 #lb{position:fixed;inset:0;background:rgba(8,7,6,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:40;animation:fade .25s}
 #lb img{max-width:100%;max-height:calc(100% - 80px);object-fit:contain;border-radius:16px;animation:pop .35s var(--spring)}
-#lb button{margin-top:14px;background:#fff;color:#111;border-color:#fff}
+#lb .lbb{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+#lb button{background:#fff;color:#111;border-color:#fff}
+#lb .del{background:transparent;color:#ff8a70;border-color:rgba(255,138,112,.5)}
+#lb .del.sure{background:#d9432b;color:#fff;border-color:#d9432b;animation:shake .35s}
+#lb .err{color:#ff8a70}
 #toasts{position:fixed;z-index:50;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,420px)}
 .toast{background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 14px 40px -10px rgba(0,0,0,.45);animation:tin .45s var(--spring)}
 .toast.out{animation:tout .3s var(--ease) forwards}
@@ -338,7 +342,7 @@ section.view{animation:rise .45s var(--ease)}
 .confetti span{position:absolute;top:-20px;width:9px;height:14px;border-radius:3px;animation:fall var(--d) var(--ease) forwards}
 @keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
 </style>
-<div id="lb" hidden role="dialog" aria-label="Фото"><img id="lbImg" alt="Фото зоны"><button type="button" id="lbClose">Закрыть</button></div>
+<div id="lb" hidden role="dialog" aria-label="Фото"><img id="lbImg" alt="Фото зоны"><div class="lbb"><button type="button" id="lbDel" class="del" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Удалить фото</span></button><button type="button" id="lbClose">Закрыть</button></div><p id="lbErr" class="err" hidden></p></div>
 <div id="toasts" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -355,7 +359,7 @@ const loginOk=l=>/^[a-z0-9._-]{3,32}$/.test(l);
 
 let sb=null,me=null,zones=[],shift='',checks={},photos=[],urls={};
 const draft={},busy={};
-let reportDays=7,view='',startKey='';
+let reportDays=7,view='',startKey='',repPhotos=[],lbPhoto=null;
 
 /* ---------- Мелочи ---------- */
 function show(id){for(const s of ['s-login','s-first','s-msg','s-app'])$('#'+s).hidden=s!==id}
@@ -620,7 +624,7 @@ async function loadReport(){
  if(c.error||p.error||z.error){box.innerHTML=`<p class="err">${esc(ru(c.error||p.error||z.error))}</p>`;return}
  zones=z.data||zones;
  await names(c.data.map(r=>r.user_id));
- await sign(p.data.map(r=>r.path));
+ await sign(p.data.map(r=>r.path));repPhotos=p.data;
  // Отчёт начинается с ночи, когда сайт запустили (создан первый аккаунт)
  if(!startKey){const f=await sb.from('profiles').select('created_at').order('created_at').limit(1);startKey=f.data?.[0]?keyOf(f.data[0].created_at):today}
  const nights=[];for(let i=0;i<reportDays;i++){const n=addDays(today,-i);if(n<startKey)break;nights.push(n)}
@@ -756,11 +760,26 @@ $('#fPass').addEventListener('submit',async e=>{
 
 /* ---------- Фото крупно ---------- */
 let back=null;
+// Своё фото можно удалить, пока зона не отмечена; менеджер удаляет любое
+const canDelete=p=>!!p&&(isMgr()||(p.user_id===me?.id&&p.shift===shift&&!checks[p.zone_id]));
 async function openPhoto(path){
  back=document.activeElement;
  if(!urls[path])await sign([path]);
+ lbPhoto=photos.find(x=>x.path===path)||repPhotos.find(x=>x.path===path)||null;
+ const d=$('#lbDel');d.hidden=!canDelete(lbPhoto);d.classList.remove('sure');d.querySelector('span').textContent='Удалить фото';d.disabled=false;say('#lbErr','');
  $('#lbImg').src=urls[path]||'';$('#lb').hidden=false;$('#lbClose').focus();
 }
+$('#lbDel').onclick=async()=>{
+ const d=$('#lbDel'),p=lbPhoto;if(!p)return;
+ if(!d.classList.contains('sure')){d.classList.add('sure');d.querySelector('span').textContent='Точно удалить?';return}
+ d.disabled=true;say('#lbErr','');
+ const del=await sb.from('photos').delete().eq('id',p.id).select();
+ if(del.error||!del.data?.length){d.disabled=false;return say('#lbErr',del.error?ru(del.error):'Это фото удалить нельзя: зона уже отмечена.')}
+ await sb.storage.from('photos').remove([p.path]);
+ photos=photos.filter(x=>x.id!==p.id);repPhotos=repPhotos.filter(x=>x.id!==p.id);
+ closePhoto();toast('Фото удалено');
+ if(view==='smena')updCard(p.zone_id);else if(view==='otchet')loadReport();
+};
 function closePhoto(){$('#lb').hidden=true;$('#lbImg').removeAttribute('src');back?.focus?.()}
 $('#lbClose').onclick=closePhoto;
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')closePhoto()});
