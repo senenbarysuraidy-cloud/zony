@@ -253,7 +253,7 @@ const loginOk=l=>/^[a-z0-9._-]{3,32}$/.test(l);
 
 let sb=null,me=null,zones=[],shift='',checks={},photos=[],urls={};
 const draft={},busy={};
-let reportDays=7,view='';
+let reportDays=7,view='',startKey='';
 
 /* ---------- Мелочи ---------- */
 function show(id){for(const s of ['s-login','s-first','s-msg','s-app'])$('#'+s).hidden=s!==id}
@@ -494,7 +494,9 @@ async function loadReport(){
  zones=z.data||zones;
  await names(c.data.map(r=>r.user_id));
  await sign(p.data.map(r=>r.path));
- const nights=[];for(let i=0;i<reportDays;i++)nights.push(addDays(today,-i));
+ // Отчёт начинается с ночи, когда сайт запустили (создан первый аккаунт)
+ if(!startKey){const f=await sb.from('profiles').select('created_at').order('created_at').limit(1);startKey=f.data?.[0]?keyOf(f.data[0].created_at):today}
+ const nights=[];for(let i=0;i<reportDays;i++){const n=addDays(today,-i);if(n<startKey)break;nights.push(n)}
  let done=0,need=0,miss=0,iss=0;
  box.innerHTML=nights.map(n=>{
   const cs=c.data.filter(r=>r.shift===n),ps=p.data.filter(r=>r.shift===n);
