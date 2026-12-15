@@ -319,6 +319,40 @@ section.view{animation:rise .45s var(--ease)}
    <p class="err" id="pErr" role="alert" hidden></p><p class="okmsg" id="pOk" role="status" hidden></p>
   </form>
  </div>
+ <style>
+ .tgh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+ .tgi{width:44px;height:44px;border-radius:14px;background:#229ed9;display:grid;place-items:center;flex:none}
+ .tgi svg{width:24px;height:24px;color:#fff}
+ .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 11px;border-radius:30px;background:var(--panel2);color:var(--mute)}
+ .pill.on{background:var(--okbg);color:var(--okink)}
+ .steps{list-style:none;counter-reset:st;padding:0;margin:18px 0 0}
+ .steps>li{counter-increment:st;position:relative;padding:0 0 22px 46px}
+ .steps>li::before{content:counter(st);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px}
+ .steps>li:not(:last-child)::after{content:"";position:absolute;left:15px;top:34px;bottom:4px;width:2px;background:var(--line)}
+ .steps b{display:block;font-size:17px;margin-bottom:2px}
+ .steps p{margin:0;color:var(--mute);font-size:15px}
+ .inl{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+ .inl input{flex:1 1 220px}
+ .chats{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+ .chats .chk{margin:0;padding:10px 12px;background:var(--panel2);border-radius:14px}
+ .chats small{color:var(--mute);font-size:13px}
+ </style>
+ <div class="box" id="tgBox" hidden>
+  <div class="tgh"><div class="tgi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 4.1 2.9 11.2c-1.3.5-1.2 1.3-.2 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.4-1.5zM8.9 14l9.3-5.9c.4-.3.8-.1.5.2l-7.8 7.1-.3 3.3L8.9 14z"/></svg></div><div><h2 style="margin:0">Уведомления в Telegram</h2><span class="pill" id="tgPill">Не настроено</span></div></div>
+  <ol class="steps">
+   <li><b>Создайте бота</b><p>В Telegram откройте <b style="display:inline;font-size:inherit">@BotFather</b>, отправьте /newbot, придумайте имя и адрес бота. Он пришлёт токен: длинную строку с двоеточием. Вставьте её сюда.</p>
+    <div class="inl"><input id="tgToken" placeholder="123456789:AAH…" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="tgTokSave">Сохранить токен</button></div></li>
+   <li><b>Напишите боту</b><p>Откройте своего бота и нажмите «Старт». Чтобы уведомления шли в группу, добавьте бота в группу и напишите там /start. Потом нажмите кнопку и отметьте, куда присылать.</p>
+    <div class="inl"><button type="button" id="tgFind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Найти чаты</button></div>
+    <div class="chats" id="tgChats"></div></li>
+   <li><b>Когда присылать</b>
+    <div class="f2"><div><label for="tgSum">Утренняя сводка за ночь</label><select id="tgSum"></select></div>
+    <div><label for="tgAlert">Тревога, если зоны не проверены</label><select id="tgAlert"></select></div></div>
+    <label class="chk"><input type="checkbox" role="switch" id="tgIss"> Сразу сообщать о «Есть проблема»</label>
+    <div class="acts"><button type="button" class="primary" id="tgSave">Сохранить</button><button type="button" id="tgTest">Отправить тест</button></div></li>
+  </ol>
+  <p class="err" id="tgErr" role="alert" hidden></p><p class="okmsg" id="tgOk" role="status" hidden></p>
+ </div>
 </section>
 </main>
 </div>
@@ -485,6 +519,7 @@ function route(){
  if(v==='otchet')loadReport();
  if(v==='ludi')loadPeople();
  if(v==='zony')renderZoneEditor();
+ if(v==='profil')loadTg();
 }
 addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view==='smena'){const k=keyOf(Date.now());if(k!==shift){shift=k;$('#shiftLabel').textContent=label(shift);for(const z in draft)delete draft[z];buildCards()}loadShift()}});
@@ -757,6 +792,65 @@ $('#fPass').addEventListener('submit',async e=>{
  if(error)return say('#pErr',ru(error));
  $('#nPass').value='';say('#pOk','Пароль изменён.');toast('Пароль изменён');
 });
+
+/* ---------- Telegram ---------- */
+let tg=null,tgFound=[];
+const opt=(v,t,sel)=>`<option value="${v}"${String(sel)===String(v)?' selected':''}>${t}</option>`;
+async function loadTg(){
+ if(!isMgr())return;$('#tgBox').hidden=false;say('#tgErr','');say('#tgOk','');
+ const {data,error}=await sb.rpc('tg_get');
+ if(error){say('#tgErr',/schema cache|tg_get|does not exist/i.test(error.message)?'Сначала запустите в Supabase → SQL Editor код из файла telegram-setup.sql.':ru(error));return}
+ tg=data;renderTg();
+}
+function renderTg(){
+ const on=tg.has_token&&tg.chats.length&&(tg.summary_hour!=null||tg.alert_hour!=null||tg.notify_issues);
+ const pill=$('#tgPill');pill.textContent=on?'Работает':tg.has_token?'Выберите чат':'Не настроено';pill.classList.toggle('on',!!on);
+ $('#tgToken').placeholder=tg.has_token?'Токен сохранён ('+tg.token_hint+'). Вставьте новый, чтобы заменить':'123456789:AAH…';
+ const hrs=[5,6,7,8,9,10,11],al=[1,2,3,4,5,6,7];
+ $('#tgSum').innerHTML=opt('','Не присылать',tg.summary_hour??'')+hrs.map(h=>opt(h,'В '+pad(h)+':00',tg.summary_hour)).join('');
+ $('#tgAlert').innerHTML=opt('','Не присылать',tg.alert_hour??'')+al.map(h=>opt(h,'В '+pad(h)+':00, если не всё',tg.alert_hour)).join('');
+ $('#tgIss').checked=!!tg.notify_issues;
+ const saved=new Set(tg.chats.map(c=>String(c.id)));
+ const all=[...tg.chats,...tgFound.filter(c=>!saved.has(String(c.id)))];
+ $('#tgChats').innerHTML=all.map(c=>`<label class="chk"><input type="checkbox" role="switch" data-id="${esc(c.id)}" data-name="${esc(c.name)}"${saved.has(String(c.id))?' checked':''}> <span>${esc(c.name||'Чат')}<br><small>${c.type==='private'?'Личные сообщения':c.type?'Группа':'Сохранён'}</small></span></label>`).join('');
+}
+$('#tgTokSave').onclick=async()=>{
+ say('#tgErr','');const t=$('#tgToken').value.trim();if(!t)return say('#tgErr','Вставьте токен от @BotFather.');
+ const b=$('#tgTokSave');b.disabled=true;const {error}=await sb.rpc('tg_save_token',{p_token:t});b.disabled=false;
+ if(error)return say('#tgErr',ru(error));
+ $('#tgToken').value='';toast('Токен сохранён');await loadTg();
+};
+$('#tgFind').onclick=async()=>{
+ say('#tgErr','');const b=$('#tgFind'),bt=b.innerHTML;b.disabled=true;b.innerHTML='<span class="spin"></span>Ищу…';
+ try{
+  const {data:id,error}=await sb.rpc('tg_fetch_updates');if(error)throw error;
+  let res=null;
+  for(let i=0;i<12&&!res;i++){await new Promise(r=>setTimeout(r,1000));const q=await sb.rpc('tg_result',{p_id:id});if(q.error)throw q.error;if(!q.data?.pending)res=q.data}
+  if(!res)throw new Error('Telegram не ответил. Попробуйте ещё раз.');
+  if(res.error)throw new Error(res.error);
+  tgFound=res.chats||[];
+  if(!tgFound.length)throw new Error('Бот пока никого не видит. Напишите ему /start и нажмите ещё раз.');
+  renderTg();toast('Найдено чатов: '+tgFound.length);
+ }catch(e){say('#tgErr',ru(e))}
+ b.disabled=false;b.innerHTML=bt;
+};
+$('#tgSave').onclick=async()=>{
+ say('#tgErr','');say('#tgOk','');
+ const chats=[...document.querySelectorAll('#tgChats input:checked')].map(i=>({id:Number(i.dataset.id),name:i.dataset.name}));
+ const num=v=>v===''?null:Number(v);
+ const b=$('#tgSave');b.disabled=true;
+ const {error}=await sb.rpc('tg_save',{p_chats:chats,p_summary:num($('#tgSum').value),p_alert:num($('#tgAlert').value),p_issues:$('#tgIss').checked,p_tz:Math.round(-new Date().getTimezoneOffset()/60),p_site:location.origin+location.pathname});
+ b.disabled=false;
+ if(error)return say('#tgErr',ru(error));
+ if(!chats.length)say('#tgErr','Сохранено, но не выбран ни один чат: уведомления никуда не придут.');else toast('Настройки Telegram сохранены');
+ await loadTg();
+};
+$('#tgTest').onclick=async()=>{
+ say('#tgErr','');const b=$('#tgTest');b.disabled=true;const {data,error}=await sb.rpc('tg_test');b.disabled=false;
+ if(error)return say('#tgErr',ru(error));
+ if(!data)return say('#tgErr','Некуда отправить: сохраните токен, выберите чат и нажмите «Сохранить».');
+ say('#tgOk','Отправлено. Проверьте Telegram: сообщение придёт в течение минуты.');
+};
 
 /* ---------- Фото крупно ---------- */
 let back=null;
