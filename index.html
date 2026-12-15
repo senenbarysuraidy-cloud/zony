@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151311">
+<title>Ночная проверка зон</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+/* ===== НАСТРОЙКА: вставьте свои значения из Supabase → Project Settings → API Keys ===== */
+const SUPABASE_URL = 'https://ВАШ-ПРОЕКТ.supabase.co';
+const SUPABASE_KEY = 'ВАШ-КЛЮЧ';
+/* ======================================================================================= */
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#151311,#efebe6);--mute:light-dark(#5f5a54,#a9a29a);--line:light-dark(#d2ccc4,#3a3530);--acc:light-dark(#c8371e,#f07258);--ok:light-dark(#22713a,#62c47e);--okbg:light-dark(#e3efe5,#1d2b20);--hd:#151311;--hdink:#efebe6;--hdmute:#bdb6ad}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button,.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;text-decoration:none}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);min-height:44px}
+textarea{resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+h1,h2,h3{margin:0;line-height:1.1}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{background:var(--ok);color:#fff;border-color:var(--ok)}
+.danger{color:var(--acc);border-color:var(--acc)}
+.err{margin:8px 0 0;color:var(--acc);font-size:14px;font-weight:500}
+.okmsg{margin:8px 0 0;color:var(--ok);font-size:14px;font-weight:500}
+.muted{color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Вход ===== -->
+<style>
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--hd)}
+.card{background:var(--panel);border-radius:18px;padding:28px 24px;width:min(100%,400px)}
+.card h1{font-size:30px;margin-bottom:6px}
+.card form button{width:100%;margin-top:18px}
+.card .link{background:none;border:0;color:var(--mute);text-decoration:underline;width:100%;margin-top:10px;font-weight:400}
+</style>
+<section id="s-login" class="gate" hidden>
+ <div class="card">
+  <h1>Проверка зон</h1>
+  <p class="muted" id="loginSub">Войдите, чтобы начать смену</p>
+  <form id="fLogin" novalidate>
+   <label for="lLogin">Логин</label><input id="lLogin" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+   <label for="lPass">Пароль</label><input id="lPass" type="password" autocomplete="current-password" required>
+   <button class="primary" type="submit">Войти</button>
+   <p class="err" id="lErr" role="alert" hidden></p>
+  </form>
+  <button type="button" class="link" id="toFirst" hidden>Первый запуск: создать аккаунт менеджера</button>
+ </div>
+</section>
+
+<section id="s-first" class="gate" hidden>
+ <div class="card">
+  <h1>Первый запуск</h1>
+  <p class="muted">Создайте аккаунт менеджера. Остальных сотрудников вы добавите уже внутри.</p>
+  <form id="fFirst" novalidate>
+   <label for="fName">Ваше имя</label><input id="fName" autocomplete="name" required>
+   <label for="fLog">Логин (латиница или цифры, можно номер телефона)</label><input id="fLog" autocapitalize="none" spellcheck="false" required>
+   <label for="fPass">Пароль, минимум 6 символов</label><input id="fPass" type="password" autocomplete="new-password" required>
+   <button class="primary" type="submit">Создать и войти</button>
+   <p class="err" id="fErr" role="alert" hidden></p>
+  </form>
+  <button type="button" class="link" id="toLogin">Назад ко входу</button>
+ </div>
+</section>
+
+<section id="s-msg" class="gate" hidden>
+ <div class="card"><h1 id="msgT">Подождите</h1><p class="muted" id="msgP">Загрузка…</p><button type="button" id="msgOut" hidden>Выйти</button></div>
+</section>
+
+<!-- ===== Приложение ===== -->
+<style>
+header{background:var(--hd);color:var(--hdink);padding-top:20px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+header h1{font-size:clamp(28px,6vw,44px);font-weight:700}
+#shiftLabel{margin-top:6px;color:var(--hdmute);font-size:17px}
+#me{color:var(--hdmute);font-size:14px;text-align:right;padding-top:6px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--hdmute);text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:500}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding:20px 0 60px}
+.note{background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+</style>
+<div id="s-app" hidden>
+<header><div class="wrap">
+ <div class="top"><div><h1>Ночная проверка зон</h1><div id="shiftLabel"></div></div><div id="me"></div></div>
+ <nav aria-label="Разделы">
+  <a href="#smena" data-v="smena">Смена</a>
+  <a href="#otchet" data-v="otchet" class="mgr">Отчёт</a>
+  <a href="#ludi" data-v="ludi" class="mgr">Сотрудники</a>
+  <a href="#zony" data-v="zony" class="mgr">Зоны</a>
+  <a href="#profil" data-v="profil">Профиль</a>
+ </nav>
+</div></header>
+<main class="wrap">
+<p id="note" class="note" role="status" hidden></p>
+
+<!-- Смена -->
+<style>
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:20px}
+.prog b{font-size:30px;line-height:1}
+.bar{flex:1 1 220px;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.zone{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.zone.ok{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.zh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.zh h2{font-size:22px}
+.st{font-size:14px;color:var(--acc);font-weight:500}
+.zone.ok .st{color:var(--ok)}
+.hint{margin:0;color:var(--mute);font-size:15px}
+.ph{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
+.th{padding:0;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--line);min-height:0}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.none,.up{font-size:14px;color:var(--mute);align-self:center}
+.up{color:var(--ink);font-weight:500}
+.cam{display:flex;margin:0;font-size:16px;color:var(--bg);position:relative}
+.cam input{position:absolute;width:1px;height:1px;opacity:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button[aria-pressed=true][data-s=ok]{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.seg button[aria-pressed=true][data-s=issue]{background:var(--acc);border-color:var(--acc);color:#fff}
+.zone textarea{background:var(--bg)}
+</style>
+<section id="v-smena" hidden>
+ <div class="prog"><div><b id="pCount">…</b> <span>зон проверено</span></div><div class="bar" aria-hidden="true"><i id="pBar"></i></div></div>
+ <div id="zones" class="grid"></div>
+</section>
+
+<!-- Отчёт -->
+<style>
+.rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.per{display:flex;gap:6px}
+.per button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.sum div{background:var(--panel);border-radius:12px;padding:14px}
+.sum b{display:block;font-size:30px;line-height:1.1}
+.sum span{font-size:14px;color:var(--mute)}
+.sum .bad b{color:var(--acc)}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.dh h2{font-size:22px}
+.badge{font-weight:700;padding:4px 12px;border-radius:20px;font-size:15px}
+.badge.full{background:var(--okbg);color:var(--ok)}
+.badge.part{background:var(--acc);color:#fff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.rn b{display:block;font-size:17px}
+.rn span{font-size:14px;color:var(--mute)}
+.row.miss .rn span,.row.iss .rn span{color:var(--acc);font-weight:500}
+.rn p{margin:4px 0 0;font-size:15px;border-left:3px solid var(--acc);padding-left:8px}
+.row .ph{justify-content:flex-end}
+.row .th{width:60px;height:60px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.row .ph{justify-content:flex-start}}
+</style>
+<section id="v-otchet" hidden>
+ <div class="rtop"><div class="per" role="group" aria-label="Период"><button type="button" data-d="7" aria-pressed="true">7 ночей</button><button type="button" data-d="30" aria-pressed="false">30 ночей</button></div><button type="button" id="rRefresh">Обновить</button></div>
+ <div id="sum" class="sum"></div>
+ <div id="days"><p class="muted">Загружаю…</p></div>
+</section>
+
+<!-- Сотрудники -->
+<style>
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.box h2{font-size:22px;margin-bottom:4px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.person{border-top:1px solid var(--line);padding:14px 0}
+.person:first-of-type{border-top:0}
+.ph1{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ph1 b{font-size:17px}
+.tag{font-size:13px;padding:2px 10px;border-radius:20px;background:var(--bg);color:var(--mute);font-weight:500}
+.tag.off{background:var(--acc);color:#fff}
+.edit{margin-top:8px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin-top:14px}
+.chk input{width:22px;height:22px;min-height:0}
+</style>
+<section id="v-ludi" hidden>
+ <div class="box">
+  <h2>Новый сотрудник</h2>
+  <p class="muted">Сотрудник войдёт на этот сайт со своим логином и паролем. Передайте их ему лично.</p>
+  <form id="fAdd" novalidate>
+   <div class="f2">
+    <div><label for="aName">Имя</label><input id="aName" required></div>
+    <div><label for="aLogin">Логин: латиница или цифры</label><input id="aLogin" autocapitalize="none" spellcheck="false" placeholder="87011234567" required></div>
+    <div><label for="aPass">Пароль, минимум 6 символов</label><input id="aPass" autocomplete="new-password" required></div>
+    <div><label for="aRole">Роль</label><select id="aRole"><option value="staff">Сотрудник смены</option><option value="manager">Менеджер</option></select></div>
+   </div>
+   <div class="acts"><button type="submit" class="primary">Создать аккаунт</button></div>
+   <p class="err" id="aErr" role="alert" hidden></p><p class="okmsg" id="aOk" role="status" hidden></p>
+  </form>
+ </div>
+ <div class="box"><h2>Все сотрудники</h2><div id="people"><p class="muted">Загружаю…</p></div></div>
+</section>
+
+<!-- Зоны -->
+<section id="v-zony" hidden>
+ <div class="box">
+  <h2>Зоны проверки</h2>
+  <p class="muted">Порядок здесь — порядок обхода у сотрудников. Скрытая зона пропадает из смены, но остаётся в старых отчётах.</p>
+  <div id="zlist"></div>
+  <div class="acts"><button type="button" id="zAdd">Добавить зону</button></div>
+ </div>
+ <div class="box">
+  <h2>Место под фото</h2>
+  <p class="muted">Бесплатно в Supabase помещается около 1 ГБ: это примерно год фотографий. Старые фото можно удалить, отметки о проверке останутся.</p>
+  <div class="acts"><button type="button" id="cleanBtn" class="danger">Удалить фото старше 90 дней</button></div>
+  <p class="okmsg" id="cleanMsg" role="status" hidden></p>
+ </div>
+</section>
+
+<!-- Профиль -->
+<section id="v-profil" hidden>
+ <div class="box">
+  <h2 id="pName"></h2><p class="muted" id="pInfo"></p>
+  <form id="fPass" novalidate>
+   <label for="nPass">Новый пароль, минимум 6 символов</label><input id="nPass" type="password" autocomplete="new-password">
+   <div class="acts"><button type="submit">Сменить пароль</button><button type="button" id="logout" class="danger">Выйти</button></div>
+   <p class="err" id="pErr" role="alert" hidden></p><p class="okmsg" id="pOk" role="status" hidden></p>
+  </form>
+ </div>
+</section>
+</main>
+</div>
+
+<style>
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:10}
+#lb img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:8px}
+#lb button{margin-top:12px;background:#fff;color:#111;border-color:#fff}
+</style>
+<div id="lb" hidden role="dialog" aria-label="Фото"><img id="lbImg" alt="Фото зоны"><button type="button" id="lbClose">Закрыть</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DOMAIN='zony.example.com';
+const mail=l=>l+'@'+DOMAIN;
+const cleanLogin=s=>String(s||'').trim().toLowerCase().replace(/^\+/,'');
+const loginOk=l=>/^[a-z0-9._-]{3,32}$/.test(l);
+
+let sb=null,me=null,zones=[],shift='',checks={},photos=[],urls={};
+const draft={},busy={};
+let reportDays=7,view='';
+
+/* ---------- Мелочи ---------- */
+function show(id){for(const s of ['s-login','s-first','s-msg','s-app'])$('#'+s).hidden=s!==id}
+function msg(t,p,out){$('#msgT').textContent=t;$('#msgP').textContent=p;$('#msgOut').hidden=!out;show('s-msg')}
+function note(s){$('#note').textContent=s||'';$('#note').hidden=!s}
+function say(el,s){el=typeof el==='string'?$(el):el;el.textContent=s||'';el.hidden=!s}
+function ru(e){
+ const m=String(e?.message||e||'');
+ if(/Invalid login credentials/i.test(m))return 'Неверный логин или пароль.';
+ if(/already registered|already exists|duplicate key/i.test(m))return 'Такой логин уже занят.';
+ if(/Email not confirmed/i.test(m))return 'Вход заблокирован: в Supabase не выключено «Confirm email».';
+ if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Нет связи с сервером. Проверьте интернет.';
+ if(/rate limit/i.test(m))return 'Слишком много попыток. Подождите пару минут.';
+ if(/Password should be/i.test(m))return 'Пароль слишком простой: минимум 6 символов.';
+ return m||'Что-то пошло не так.';
+}
+function keyOf(t){const d=new Date(t);if(d.getHours()<12)d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function addDays(k,n){const [y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
+function label(k){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(k));if(!m)return 'Смена';const a=new Date(+m[1],m[2]-1,+m[3]),b=new Date(+m[1],m[2]-1,+m[3]+1);return 'Ночь '+a.getDate()+(a.getMonth()===b.getMonth()?'':' '+MON[a.getMonth()])+' → '+b.getDate()+' '+MON[b.getMonth()]}
+const hm=t=>{const d=new Date(t);return isNaN(d)?'':pad(d.getHours())+':'+pad(d.getMinutes())};
+const isMgr=()=>me?.role==='manager';
+
+async function sign(paths){
+ const need=[...new Set(paths)].filter(p=>p&&!urls[p]);
+ for(let i=0;i<need.length;i+=100){
+  const {data}=await sb.storage.from('photos').createSignedUrls(need.slice(i,i+100),60*60*6);
+  (data||[]).forEach(r=>{if(r.signedUrl)urls[r.path]=r.signedUrl});
+ }
+}
+const thumb=(p,lbl)=>`<button type="button" class="th" data-path="${esc(p.path)}" aria-label="Открыть фото${lbl?': '+esc(lbl):''}">${urls[p.path]?`<img src="${esc(urls[p.path])}" alt="" loading="lazy">`:''}</button>`;
+
+/* ---------- Вход ---------- */
+async function start(){
+ if(!window.supabase){msg('Не загрузилось','Не удалось загрузить сайт. Проверьте интернет и обновите страницу.');return}
+ if(SUPABASE_URL.includes('ВАШ-ПРОЕКТ')||SUPABASE_KEY.includes('ВАШ-КЛЮЧ')){msg('Сайт не настроен','Впишите адрес и ключ Supabase в начало файла index.html.');return}
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const {data:{session}}=await sb.auth.getSession();
+ if(session)await enter();else await toLogin();
+}
+async function toLogin(){
+ show('s-login');
+ const {data}=await sb.rpc('has_manager');
+ $('#toFirst').hidden=data!==false;
+}
+$('#toFirst').onclick=()=>{show('s-first');$('#fName').focus()};
+$('#toLogin').onclick=()=>toLogin();
+$('#msgOut').onclick=async()=>{await sb.auth.signOut();toLogin()};
+
+$('#fLogin').addEventListener('submit',async e=>{
+ e.preventDefault();const b=e.submitter||e.target.querySelector('button');
+ const l=cleanLogin($('#lLogin').value),p=$('#lPass').value;
+ if(!l||!p)return say('#lErr','Введите логин и пароль.');
+ b.disabled=true;say('#lErr','');
+ const {error}=await sb.auth.signInWithPassword({email:mail(l),password:p});
+ b.disabled=false;
+ if(error)return say('#lErr',ru(error));
+ $('#lPass').value='';enter();
+});
+
+$('#fFirst').addEventListener('submit',async e=>{
+ e.preventDefault();const b=e.target.querySelector('button');
+ const n=$('#fName').value.trim(),l=cleanLogin($('#fLog').value),p=$('#fPass').value;
+ if(!n)return say('#fErr','Введите имя.');
+ if(!loginOk(l))return say('#fErr','Логин: от 3 до 32 символов, только латиница, цифры, точка, дефис.');
+ if(p.length<6)return say('#fErr','Пароль: минимум 6 символов.');
+ b.disabled=true;say('#fErr','');
+ try{
+  let {data,error}=await sb.auth.signUp({email:mail(l),password:p});
+  if(error)throw error;
+  if(!data.session){throw new Error('В Supabase не выключено «Confirm email». Выключите и попробуйте ещё раз.')}
+  const r=await sb.rpc('claim_first_manager',{p_login:l,p_name:n});
+  if(r.error)throw r.error;
+  enter();
+ }catch(err){say('#fErr',ru(err))}
+ b.disabled=false;
+});
+
+async function enter(){
+ msg('Загрузка','Открываю смену…');
+ const {data:{user}}=await sb.auth.getUser();
+ if(!user)return toLogin();
+ const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error)return msg('Ошибка',ru(error),true);
+ if(!data)return msg('Аккаунт не добавлен','Этот аккаунт ещё не добавлен менеджером. Попросите менеджера создать вам доступ.',true);
+ if(!data.active)return msg('Аккаунт отключён','Менеджер отключил этот аккаунт. Если это ошибка, обратитесь к нему.',true);
+ me=data;
+ $('#me').textContent=me.name+(isMgr()?' · менеджер':'');
+ document.querySelectorAll('nav .mgr').forEach(a=>a.hidden=!isMgr());
+ $('#pName').textContent=me.name;$('#pInfo').textContent='Логин: '+me.login+' · '+(isMgr()?'менеджер':'сотрудник смены');
+ show('s-app');
+ shift=keyOf(Date.now());$('#shiftLabel').textContent=label(shift);
+ await loadZones();
+ route();
+}
+$('#logout').onclick=async()=>{await sb.auth.signOut();me=null;location.hash='';toLogin()};
+
+/* ---------- Разделы ---------- */
+function route(){
+ if(!me)return;
+ let v=location.hash.slice(1);
+ const all=['smena','otchet','ludi','zony','profil'],mgr=['otchet','ludi','zony'];
+ if(!all.includes(v)||(mgr.includes(v)&&!isMgr()))v='smena';
+ view=v;
+ all.forEach(x=>$('#v-'+x).hidden=x!==v);
+ document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ note('');
+ if(v==='smena')loadShift();
+ if(v==='otchet')loadReport();
+ if(v==='ludi')loadPeople();
+ if(v==='zony')renderZoneEditor();
+}
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view==='smena'){const k=keyOf(Date.now());if(k!==shift){shift=k;$('#shiftLabel').textContent=label(shift);for(const z in draft)delete draft[z];buildCards()}loadShift()}});
+setInterval(()=>{if(me&&view==='smena'&&!document.hidden&&!Object.keys(busy).length)loadShift()},30000);
+
+/* ---------- Смена ---------- */
+async function loadZones(){
+ const {data,error}=await sb.from('zones').select('*').order('position').order('created_at');
+ if(error){note(ru(error));return}
+ zones=data||[];buildCards();
+}
+const activeZones=()=>zones.filter(z=>z.active);
+function buildCards(){
+ $('#zones').innerHTML=activeZones().map(z=>`<article class="zone" id="z-${esc(z.id)}" data-z="${esc(z.id)}">
+<div class="zh"><h2>${esc(z.name)}</h2><span class="st"></span></div>
+${z.hint?`<p class="hint">${esc(z.hint)}</p>`:''}
+<div class="ph"></div>
+<label class="btn primary cam"><input type="file" accept="image/*" capture="environment" multiple>Сделать фото</label>
+<div class="seg"><button type="button" data-s="ok">Всё в порядке</button><button type="button" data-s="issue">Есть проблема</button></div>
+<textarea rows="2" maxlength="500" placeholder="Что не так: например, 3 йогурта на списание" aria-label="Что не так" hidden></textarea>
+<button type="button" class="done go">Зона проверена</button>
+<p class="err" role="alert" hidden></p>
+</article>`).join('')||'<p class="muted">Зон пока нет. Менеджер добавляет их во вкладке «Зоны».</p>';
+ activeZones().forEach(z=>updCard(z.id));progress();
+}
+async function loadShift(){
+ const [c,p]=await Promise.all([sb.from('checks').select('*').eq('shift',shift),sb.from('photos').select('*').eq('shift',shift).order('taken_at')]);
+ if(c.error||p.error){note(ru(c.error||p.error));return}
+ checks={};(c.data||[]).forEach(r=>checks[r.zone_id]=r);
+ photos=p.data||[];
+ await sign(photos.map(x=>x.path));
+ await names([...Object.values(checks).map(r=>r.user_id)]);
+ activeZones().forEach(z=>updCard(z.id));progress();
+}
+function updCard(zid){
+ const el=document.getElementById('z-'+zid);if(!el)return;
+ const c=checks[zid],ph=photos.filter(p=>p.zone_id===zid);
+ const dr=draft[zid]||(draft[zid]={status:c?.status==='issue'?'issue':'ok',note:c?.note||''});
+ el.classList.toggle('ok',!!c);
+ el.querySelector('.st').textContent=c?`Проверено ${hm(c.done_at)} · ${people[c.user_id]?.name||'…'}`:'Не проверено';
+ const html=ph.map(p=>thumb(p)).join('')+(busy[zid]?`<span class="up">${esc(busy[zid])}</span>`:'')+(!ph.length&&!busy[zid]?'<span class="none">Нет фото</span>':'');
+ const box=el.querySelector('.ph');if(box._h!==html){box.innerHTML=html;box._h=html}
+ el.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===dr.status)));
+ const ta=el.querySelector('textarea');ta.hidden=dr.status!=='issue';if(document.activeElement!==ta)ta.value=dr.note;
+ const done=el.querySelector('.done');done.textContent=c?'Сохранить изменения':'Зона проверена';done.disabled=!!busy[zid];
+}
+function progress(){
+ const z=activeZones(),n=z.filter(x=>checks[x.id]).length;
+ $('#pCount').textContent=n+' из '+z.length;
+ $('#pBar').style.width=(z.length?n/z.length*100:0)+'%';
+}
+function zerr(zid,s){const e=document.getElementById('z-'+zid)?.querySelector('.err');if(e)say(e,s)}
+
+async function shrink(file,zname){
+ let img;
+ try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}
+ catch(e){img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('не удалось открыть фото'));i.src=URL.createObjectURL(file)})}
+ const W=img.width,H=img.height,k=Math.min(1,1600/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+ const fs=Math.max(15,Math.round(w/32)),bh=Math.round(fs*2);
+ x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,h-bh,w,bh);
+ x.fillStyle='#fff';x.font=`700 ${fs}px sans-serif`;x.textBaseline='middle';
+ const d=new Date();
+ x.fillText(`${zname} · ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${hm(d)} · ${me.name}`,Math.round(fs*.6),h-bh/2,w-fs*1.2);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('не удалось сжать фото')),'image/jpeg',.82));
+}
+async function addPhotos(zid,files){
+ const z=zones.find(x=>x.id===zid);if(!z)return;
+ const list=[...files];zerr(zid,'');
+ for(let i=0;i<list.length;i++){
+  busy[zid]=list.length>1?`Загружаю ${i+1} из ${list.length}…`:'Загружаю фото…';updCard(zid);
+  try{
+   const blob=await shrink(list[i],z.name);
+   const path=`${shift}/${zid}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+   const up=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});
+   if(up.error)throw up.error;
+   const ins=await sb.from('photos').insert({shift,zone_id:zid,user_id:me.id,path}).select().single();
+   if(ins.error)throw ins.error;
+   photos.push(ins.data);await sign([path]);
+  }catch(e){zerr(zid,'Фото не сохранилось: '+ru(e))}
+ }
+ delete busy[zid];updCard(zid);
+}
+async function markDone(zid,btn){
+ const dr=draft[zid];
+ if(!photos.some(p=>p.zone_id===zid))return zerr(zid,'Сначала сделайте хотя бы одно фото зоны.');
+ if(dr.status==='issue'&&!dr.note.trim())return zerr(zid,'Напишите, что не так.');
+ zerr(zid,'');btn.disabled=true;btn.textContent='Сохраняю…';
+ const {data,error}=await sb.from('checks').upsert({shift,zone_id:zid,user_id:me.id,status:dr.status,note:dr.status==='issue'?dr.note.trim():''},{onConflict:'shift,zone_id'}).select().single();
+ if(error)zerr(zid,'Не сохранилось: '+ru(error));else{checks[zid]=data;people[me.id]=me}
+ updCard(zid);progress();
+}
+$('#zones').addEventListener('change',e=>{
+ const inp=e.target.closest('input[type=file]');if(!inp)return;
+ const zid=inp.closest('.zone').dataset.z;if(inp.files?.length)addPhotos(zid,inp.files);inp.value='';
+});
+$('#zones').addEventListener('click',e=>{
+ const zone=e.target.closest('.zone');if(!zone)return;const zid=zone.dataset.z;
+ const th=e.target.closest('.th');if(th)return openPhoto(th.dataset.path);
+ const s=e.target.closest('.seg button');if(s){draft[zid].status=s.dataset.s;zerr(zid,'');updCard(zid);if(s.dataset.s==='issue')zone.querySelector('textarea').focus();return}
+ const d=e.target.closest('.done');if(d)markDone(zid,d);
+});
+$('#zones').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')draft[e.target.closest('.zone').dataset.z].note=e.target.value});
+
+/* ---------- Люди ---------- */
+const people={};
+async function names(ids){
+ const need=[...new Set(ids)].filter(i=>i&&!people[i]);if(!need.length)return;
+ const {data}=await sb.from('profiles').select('id,name,login,role,active').in('id',need);
+ (data||[]).forEach(p=>people[p.id]=p);
+}
+
+/* ---------- Отчёт ---------- */
+document.querySelector('.per').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;reportDays=+b.dataset.d;
+ document.querySelectorAll('.per button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));loadReport();
+});
+$('#rRefresh').onclick=()=>loadReport();
+async function loadReport(){
+ const box=$('#days');box.innerHTML='<p class="muted">Загружаю…</p>';$('#sum').innerHTML='';
+ const today=keyOf(Date.now()),from=addDays(today,-(reportDays-1));
+ const [c,p,z]=await Promise.all([
+  sb.from('checks').select('*').gte('shift',from).lte('shift',today),
+  sb.from('photos').select('*').gte('shift',from).lte('shift',today).order('taken_at'),
+  sb.from('zones').select('*').order('position').order('created_at')]);
+ if(c.error||p.error||z.error){box.innerHTML=`<p class="err">${esc(ru(c.error||p.error||z.error))}</p>`;return}
+ zones=z.data||zones;
+ await names(c.data.map(r=>r.user_id));
+ await sign(p.data.map(r=>r.path));
+ const nights=[];for(let i=0;i<reportDays;i++)nights.push(addDays(today,-i));
+ let done=0,need=0,miss=0,iss=0;
+ box.innerHTML=nights.map(n=>{
+  const cs=c.data.filter(r=>r.shift===n),ps=p.data.filter(r=>r.shift===n);
+  const ids=[...activeZones().map(x=>x.id),...new Set(cs.map(r=>r.zone_id).filter(id=>!activeZones().some(x=>x.id===id)))];
+  const k=ids.filter(id=>cs.some(r=>r.zone_id===id)).length,now=n===today;
+  done+=k;need+=ids.length;if(!now)miss+=ids.length-k;iss+=cs.filter(r=>r.status==='issue').length;
+  return `<article class="day"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>`+ids.map(id=>{
+   const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zn?.name||'Удалённая зона';
+   const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
+   const line=r?`${hm(r.done_at)} · ${people[r.user_id]?.name||'Сотрудник'} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
+   return `<div class="row ${cls}"><div class="rn"><b>${esc(name)}</b><span>${esc(line)}</span>${r?.note?`<p>${esc(r.note)}</p>`:''}</div><div class="ph">${zp.map(x=>thumb(x,name)).join('')}</div></div>`;
+  }).join('')+'</article>';
+ }).join('');
+ $('#sum').innerHTML=`<div><b>${done} из ${need}</b><span>зон проверено</span></div><div class="${miss?'bad':''}"><b>${miss}</b><span>пропущено зон</span></div><div class="${iss?'bad':''}"><b>${iss}</b><span>отмечено проблем</span></div>`;
+}
+$('#days').addEventListener('click',e=>{const th=e.target.closest('.th');if(th)openPhoto(th.dataset.path)});
+
+/* ---------- Сотрудники ---------- */
+async function loadPeople(){
+ const {data,error}=await sb.from('profiles').select('*').order('active',{ascending:false}).order('name');
+ if(error){$('#people').innerHTML=`<p class="err">${esc(ru(error))}</p>`;return}
+ data.forEach(p=>people[p.id]=p);
+ $('#people').innerHTML=data.map(p=>`<div class="person" data-id="${esc(p.id)}">
+ <div class="ph1"><div><b>${esc(p.name)}</b> <span class="muted">· ${esc(p.login)}</span></div><div><span class="tag">${p.role==='manager'?'Менеджер':'Смена'}</span> ${p.active?'':'<span class="tag off">Отключён</span>'}</div></div>
+ <details class="edit"><summary>Изменить</summary>
+  <div class="f2"><div><label>Имя</label><input data-f="name" value="${esc(p.name)}"></div>
+  <div><label>Роль</label><select data-f="role"><option value="staff"${p.role==='staff'?' selected':''}>Сотрудник смены</option><option value="manager"${p.role==='manager'?' selected':''}>Менеджер</option></select></div>
+  <div><label>Новый пароль (если нужно сменить)</label><input data-f="pass" autocomplete="new-password"></div></div>
+  <label class="chk"><input type="checkbox" data-f="active"${p.active?' checked':''}> Доступ включён</label>
+  <div class="acts"><button type="button" class="primary" data-a="save">Сохранить</button></div>
+  <p class="err" hidden></p><p class="okmsg" hidden></p>
+ </details></div>`).join('');
+}
+$('#people').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a=save]');if(!b)return;
+ const row=b.closest('.person'),id=row.dataset.id,f=n=>row.querySelector(`[data-f=${n}]`);
+ const er=row.querySelector('.err'),ok=row.querySelector('.okmsg');say(er,'');say(ok,'');
+ const name=f('name').value.trim(),pass=f('pass').value;
+ if(!name)return say(er,'Введите имя.');
+ if(pass&&pass.length<6)return say(er,'Пароль: минимум 6 символов.');
+ b.disabled=true;
+ const r=await sb.rpc('update_staff',{p_id:id,p_name:name,p_role:f('role').value,p_active:f('active').checked});
+ let e2=r.error;
+ if(!e2&&pass){const r2=await sb.rpc('set_password',{p_id:id,p_password:pass});e2=r2.error}
+ b.disabled=false;
+ if(e2)return say(er,ru(e2));
+ say(ok,pass?'Сохранено, новый пароль действует.':'Сохранено.');
+ setTimeout(loadPeople,900);
+});
+$('#fAdd').addEventListener('submit',async e=>{
+ e.preventDefault();const b=e.target.querySelector('button');say('#aErr','');say('#aOk','');
+ const n=$('#aName').value.trim(),l=cleanLogin($('#aLogin').value),p=$('#aPass').value,role=$('#aRole').value;
+ if(!n)return say('#aErr','Введите имя.');
+ if(!loginOk(l))return say('#aErr','Логин: от 3 до 32 символов, только латиница, цифры, точка, дефис.');
+ if(p.length<6)return say('#aErr','Пароль: минимум 6 символов.');
+ b.disabled=true;
+ try{
+  // Отдельное подключение, чтобы менеджер не вышел из своего аккаунта
+  const tmp=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'zony-new-user'}});
+  const {data,error}=await tmp.auth.signUp({email:mail(l),password:p});
+  if(error)throw error;
+  if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)throw new Error('Такой логин уже занят.');
+  if(!data.session)throw new Error('В Supabase не выключено «Confirm email». Выключите и создайте аккаунт заново с другим логином.');
+  const r=await sb.rpc('add_staff',{p_id:data.user.id,p_login:l,p_name:n,p_role:role});
+  if(r.error)throw r.error;
+  await tmp.auth.signOut().catch(()=>{});
+  say('#aOk',`Готово. Логин: ${l}, пароль: ${p}. Передайте их сотруднику.`);
+  e.target.reset();loadPeople();
+ }catch(err){say('#aErr',ru(err))}
+ b.disabled=false;
+});
+
+/* ---------- Зоны ---------- */
+function renderZoneEditor(){
+ $('#zlist').innerHTML=zones.map((z,i)=>`<div class="person" data-id="${esc(z.id)}">
+ <div class="f2"><div><label>Название</label><input data-f="name" maxlength="60" value="${esc(z.name)}"></div>
+ <div><label>Что проверить</label><input data-f="hint" maxlength="200" value="${esc(z.hint)}"></div></div>
+ <label class="chk"><input type="checkbox" data-f="active"${z.active?' checked':''}> Показывать в смене</label>
+ <div class="acts"><button type="button" class="primary" data-a="save">Сохранить</button><button type="button" data-a="up"${i?'':' disabled'} aria-label="Выше">↑</button><button type="button" data-a="down"${i<zones.length-1?'':' disabled'} aria-label="Ниже">↓</button></div>
+ <p class="err" hidden></p><p class="okmsg" hidden></p></div>`).join('')||'<p class="muted">Зон нет.</p>';
+}
+$('#zlist').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const row=b.closest('.person'),id=row.dataset.id,f=n=>row.querySelector(`[data-f=${n}]`),er=row.querySelector('.err'),ok=row.querySelector('.okmsg');
+ say(er,'');say(ok,'');
+ if(b.dataset.a==='save'){
+  const name=f('name').value.trim();if(!name)return say(er,'Введите название.');
+  b.disabled=true;
+  const {error}=await sb.from('zones').update({name,hint:f('hint').value.trim(),active:f('active').checked}).eq('id',id);
+  b.disabled=false;if(error)return say(er,ru(error));
+  say(ok,'Сохранено.');await loadZones();return;
+ }
+ const i=zones.findIndex(z=>z.id===id),j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=zones.length)return;
+ const list=[...zones];[list[i],list[j]]=[list[j],list[i]];
+ b.disabled=true;
+ for(let k=0;k<list.length;k++)if(list[k].position!==k+1){const {error}=await sb.from('zones').update({position:k+1}).eq('id',list[k].id);if(error){say(er,ru(error));break}}
+ await loadZones();renderZoneEditor();
+});
+$('#zAdd').onclick=async()=>{
+ const {error}=await sb.from('zones').insert({name:'Новая зона',hint:'',position:zones.length+1});
+ if(error)return note(ru(error));
+ await loadZones();renderZoneEditor();
+ const inp=[...document.querySelectorAll('#zlist [data-f=name]')].pop();inp?.focus();inp?.select();
+};
+$('#cleanBtn').onclick=async()=>{
+ const b=$('#cleanBtn'),cut=addDays(keyOf(Date.now()),-90);b.disabled=true;say('#cleanMsg','Удаляю…');
+ let total=0;
+ try{
+  for(;;){
+   const {data,error}=await sb.from('photos').select('id,path').lt('shift',cut).limit(200);
+   if(error)throw error;if(!data.length)break;
+   const rm=await sb.storage.from('photos').remove(data.map(x=>x.path));if(rm.error)throw rm.error;
+   const del=await sb.from('photos').delete().in('id',data.map(x=>x.id));if(del.error)throw del.error;
+   total+=data.length;say('#cleanMsg',`Удалено ${total}…`);
+  }
+  say('#cleanMsg',total?`Удалено фото: ${total}.`:'Фото старше 90 дней нет.');
+ }catch(err){say('#cleanMsg','Ошибка: '+ru(err))}
+ b.disabled=false;
+};
+
+/* ---------- Профиль ---------- */
+$('#fPass').addEventListener('submit',async e=>{
+ e.preventDefault();say('#pErr','');say('#pOk','');
+ const p=$('#nPass').value;if(p.length<6)return say('#pErr','Пароль: минимум 6 символов.');
+ const {error}=await sb.auth.updateUser({password:p});
+ if(error)return say('#pErr',ru(error));
+ $('#nPass').value='';say('#pOk','Пароль изменён.');
+});
+
+/* ---------- Фото крупно ---------- */
+let back=null;
+async function openPhoto(path){
+ back=document.activeElement;
+ if(!urls[path])await sign([path]);
+ $('#lbImg').src=urls[path]||'';$('#lb').hidden=false;$('#lbClose').focus();
+}
+function closePhoto(){$('#lb').hidden=true;$('#lbImg').removeAttribute('src');back?.focus?.()}
+$('#lbClose').onclick=closePhoto;
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')closePhoto()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lb').hidden)closePhoto()});
+
+start().catch(e=>msg('Ошибка',ru(e)));
+}
+</script>
+</body>
+</html>
