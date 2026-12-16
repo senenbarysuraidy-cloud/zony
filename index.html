@@ -277,6 +277,21 @@ section.view{animation:rise .45s var(--ease)}
 </section>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh"><h3 id="shT"></h3><p class="muted" id="shSub"></p><div id="shList"></div><div class="acts"><button type="button" id="shClose" class="primary" style="flex:1">Готово</button></div></div></div>
 
+<style>
+.cm{margin-top:4px;border-top:1px dashed var(--line);padding-top:12px}
+.cm h4{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px}
+.cml{display:flex;flex-direction:column;gap:8px}
+.cmi{background:var(--panel2);border-radius:16px 16px 16px 4px;padding:9px 12px;max-width:92%;animation:rise .3s var(--ease) both;position:relative}
+.cmi.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:16px 16px 4px 16px}
+.cmi.mg:not(.me){background:var(--okbg)}
+.cmi .w{font-size:12px;font-weight:700;opacity:.75;display:flex;gap:6px;align-items:center}
+.cmi .t{font-size:15px;white-space:pre-wrap;word-break:break-word}
+.cmi .x{background:none;border:0;min-height:0;padding:0 2px;color:inherit;opacity:.6;font-size:16px;line-height:1;margin-left:auto}
+.cmf{display:flex;gap:6px;margin-top:10px}
+.cmf input{min-height:46px;border-radius:24px;padding:10px 16px}
+.cmf button{min-height:46px;width:46px;padding:0;border-radius:50%;flex:none;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row .cm{grid-column:1/-1}
+</style>
 <!-- Отчёт -->
 <style>
 .rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -610,6 +625,7 @@ ${z.hint?`<p class="hint">${esc(z.hint)}</p>`:''}
 <textarea rows="2" maxlength="500" placeholder="Что не так: например, 3 йогурта на списание" aria-label="Что не так" hidden></textarea>
 <button type="button" class="done go">Зона проверена</button>
 <p class="err" role="alert" hidden></p>
+<div class="cm" data-s="${esc(shift)}" data-z="${esc(z.id)}" hidden><h4>Комментарии к проблеме</h4><div class="cml"></div>${cmForm()}</div>
 </article>`).join('')||'<p class="muted">Зон пока нет. Менеджер добавляет их во вкладке «Зоны».</p>';
  activeZones().forEach(z=>updCard(z.id));progress();
 }
@@ -618,6 +634,7 @@ async function loadShift(){
  if(c.error||p.error){note(ru(c.error||p.error));return}
  checks={};(c.data||[]).forEach(r=>checks[r.zone_id]=r);
  photos=p.data||[];
+ await loadComments(shift,shift);
  await sign(photos.map(x=>x.path));
  await names([...Object.values(checks).map(r=>r.user_id)]);
  activeZones().forEach(z=>updCard(z.id));progress();
@@ -638,6 +655,7 @@ function updCard(zid){
  const box=el.querySelector('.ph');if(box._h!==html){box.innerHTML=html;box._h=html}
  el.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===dr.status)));
  const ta=el.querySelector('textarea');ta.hidden=dr.status!=='issue';if(document.activeElement!==ta)ta.value=dr.note;
+ const cmb=el.querySelector('.cm');cmb.hidden=!(c&&c.status==='issue');if(!cmb.hidden)refreshCm(shift,zid);
  const done=el.querySelector('.done');done.textContent=c?'Сохранить изменения':'Зона проверена';done.disabled=!!busy[zid];
 }
 let lastDone=-1;
@@ -725,6 +743,7 @@ async function loadReport(){
  const today=keyOf(Date.now()),from=addDays(today,-(reportDays-1));
  const ro=await sb.from('roster').select('*').gte('shift',from).lte('shift',today);
  const roster=ro.error?[]:ro.data;await names(roster.map(x=>x.user_id));
+ await loadComments(from,today);
  const [c,p,z]=await Promise.all([
   sb.from('checks').select('*').gte('shift',from).lte('shift',today),
   sb.from('photos').select('*').gte('shift',from).lte('shift',today).order('taken_at'),
@@ -746,7 +765,8 @@ async function loadReport(){
    const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zn?.name||'Удалённая зона';
    const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
    const line=r?`${hm(r.done_at)} · ${(people[r.user_id]?.name||'Сотрудник')+(people[r.user_id]?.deleted?' (удалён)':'')} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
-   return `<div class="row ${cls}"><div class="rn"><b>${esc(name)}</b><span>${esc(line)}</span>${r?.note?`<p>${esc(r.note)}</p>`:''}</div><div class="ph">${zp.map(x=>thumb(x,name)).join('')}</div></div>`;
+   const cm=r&&r.status==='issue'?`<div class="cm" data-s="${esc(n)}" data-z="${esc(id)}"><h4>Комментарии${cmFor(n,id).length?' · '+cmFor(n,id).length:''}</h4><div class="cml">${cmList(n,id)}</div>${cmForm()}</div>`:'';
+   return `<div class="row ${cls}"><div class="rn"><b>${esc(name)}</b><span>${esc(line)}</span>${r?.note?`<p>${esc(r.note)}</p>`:''}</div><div class="ph">${zp.map(x=>thumb(x,name)).join('')}</div>${cm}</div>`;
   }).join('')+'</article>';
  }).join('');
  $('#sum').innerHTML=`<div><b><span class="cu">0</span> из ${need}</b><span>зон проверено</span></div><div class="${miss?'bad':''}"><b class="cu">0</b><span>пропущено зон</span></div><div class="${iss?'bad':''}"><b class="cu">0</b><span>отмечено проблем</span></div>`;
@@ -876,6 +896,45 @@ $('#fPass').addEventListener('submit',async e=>{
  const {error}=await sb.auth.updateUser({password:p});
  if(error)return say('#pErr',ru(error));
  $('#nPass').value='';say('#pOk','Пароль изменён.');toast('Пароль изменён');
+});
+
+/* ---------- Комментарии к проблемам ---------- */
+let comments=[];
+const cmFor=(sh,z)=>comments.filter(c=>c.shift===sh&&c.zone_id===z).sort((a,b)=>a.created_at<b.created_at?-1:1);
+const cmForm=()=>`<form class="cmf" novalidate><input maxlength="500" placeholder="Написать комментарий…" aria-label="Комментарий" enterkeyhint="send"><button type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>`;
+function cmList(sh,z){
+ const l=cmFor(sh,z);
+ return l.map(c=>{const p=people[c.user_id],mine=c.user_id===me.id;
+  return `<div class="cmi${mine?' me':''}${p?.role==='manager'?' mg':''}" data-id="${esc(c.id)}"><div class="w">${esc((p?.name||'Сотрудник')+(p?.role==='manager'?' · менеджер':''))} · ${esc(hm(c.created_at))}${mine||isMgr()?'<button type="button" class="x" aria-label="Удалить комментарий">×</button>':''}</div><div class="t">${esc(c.body)}</div></div>`}).join('')||'<p class="muted" style="margin:0;font-size:14px">Пока нет комментариев.</p>';
+}
+function refreshCm(sh,z){
+ document.querySelectorAll('.cm').forEach(el=>{if(el.dataset.s===sh&&el.dataset.z===z){const html=cmList(sh,z),l=el.querySelector('.cml');if(l._h!==html){l.innerHTML=html;l._h=html}}});
+}
+async function loadComments(from,to){
+ const q=await sb.from('issue_comments').select('*').gte('shift',from).lte('shift',to);
+ if(q.error){cmOff=/issue_comments|schema cache|does not exist/i.test(q.error.message);return}
+ cmOff=false;
+ const keep=comments.filter(c=>c.shift<from||c.shift>to);comments=[...keep,...q.data];
+ await names(q.data.map(c=>c.user_id));
+}
+let cmOff=false;
+document.addEventListener('submit',async e=>{
+ const f=e.target.closest('.cmf');if(!f)return;e.preventDefault();
+ const box=f.closest('.cm'),inp=f.querySelector('input'),t=inp.value.trim();if(!t)return;
+ if(cmOff)return toast('Сначала запустите в Supabase SQL для комментариев');
+ const b=f.querySelector('button');b.disabled=true;
+ const {data,error}=await sb.from('issue_comments').insert({shift:box.dataset.s,zone_id:box.dataset.z,user_id:me.id,body:t}).select().single();
+ b.disabled=false;
+ if(error)return toast('Не отправилось: '+ru(error));
+ inp.value='';people[me.id]=people[me.id]||me;comments.push(data);refreshCm(box.dataset.s,box.dataset.z);
+});
+document.addEventListener('click',async e=>{
+ const x=e.target.closest('.cmi .x');if(!x)return;
+ const it=x.closest('.cmi'),id=it.dataset.id,box=it.closest('.cm');
+ if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='Удалить?';x.style.opacity='1';setTimeout(()=>{if(x.isConnected){x.classList.remove('sure');x.textContent='×';x.style.opacity=''}},3000);return}
+ const {error}=await sb.from('issue_comments').delete().eq('id',id);
+ if(error)return toast(ru(error));
+ comments=comments.filter(c=>c.id!==id);refreshCm(box.dataset.s,box.dataset.z);
 });
 
 /* ---------- График ---------- */
