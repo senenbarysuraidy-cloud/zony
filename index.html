@@ -639,7 +639,7 @@ $('#zones').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')draft[
 const people={};
 async function names(ids){
  const need=[...new Set(ids)].filter(i=>i&&!people[i]);if(!need.length)return;
- const {data}=await sb.from('profiles').select('id,name,login,role,active').in('id',need);
+ const {data}=await sb.from('profiles').select('*').in('id',need);
  (data||[]).forEach(p=>people[p.id]=p);
 }
 
@@ -672,7 +672,7 @@ async function loadReport(){
   return `<article class="day"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>`+ids.map(id=>{
    const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zn?.name||'Удалённая зона';
    const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
-   const line=r?`${hm(r.done_at)} · ${people[r.user_id]?.name||'Сотрудник'} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
+   const line=r?`${hm(r.done_at)} · ${(people[r.user_id]?.name||'Сотрудник')+(people[r.user_id]?.deleted?' (удалён)':'')} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
    return `<div class="row ${cls}"><div class="rn"><b>${esc(name)}</b><span>${esc(line)}</span>${r?.note?`<p>${esc(r.note)}</p>`:''}</div><div class="ph">${zp.map(x=>thumb(x,name)).join('')}</div></div>`;
   }).join('')+'</article>';
  }).join('');
@@ -686,18 +686,30 @@ async function loadPeople(){
  const {data,error}=await sb.from('profiles').select('*').order('active',{ascending:false}).order('name');
  if(error){$('#people').innerHTML=`<p class="err">${esc(ru(error))}</p>`;return}
  data.forEach(p=>people[p.id]=p);
- $('#people').innerHTML=data.map(p=>`<div class="person" data-id="${esc(p.id)}">
+ const list=data.filter(p=>!p.deleted);
+ $('#people').innerHTML=list.map(p=>`<div class="person" data-id="${esc(p.id)}">
  <div class="ph1"><div><span class="ava">${esc((p.name.trim()[0]||'?').toUpperCase())}</span><div><b>${esc(p.name)}</b><div class="muted" style="font-size:14px">${esc(p.login)}</div></div></div><div><span class="tag${p.role==='manager'?' mg':''}">${p.role==='manager'?'Менеджер':'Смена'}</span> ${p.active?'':'<span class="tag off">Отключён</span>'}</div></div>
  <details class="edit"><summary>Изменить</summary>
   <div class="f2"><div><label>Имя</label><input data-f="name" value="${esc(p.name)}"></div>
   <div><label>Роль</label><select data-f="role"><option value="staff"${p.role==='staff'?' selected':''}>Сотрудник смены</option><option value="manager"${p.role==='manager'?' selected':''}>Менеджер</option></select></div>
   <div><label>Новый пароль (если нужно сменить)</label><input data-f="pass" autocomplete="new-password"></div></div>
   <label class="chk"><input type="checkbox" role="switch" data-f="active"${p.active?' checked':''}> Доступ включён</label>
-  <div class="acts"><button type="button" class="primary" data-a="save">Сохранить</button></div>
+  <div class="acts"><button type="button" class="primary" data-a="save">Сохранить</button>${p.id===me.id?'':'<button type="button" class="danger" data-a="del">Удалить аккаунт</button>'}</div>
+  ${p.id===me.id?'':'<p class="muted" style="font-size:14px;margin:10px 0 0">«Доступ включён» выключает вход на время. «Удалить» — навсегда: логин освободится, а старые проверки останутся в отчётах.</p>'}
   <p class="err" hidden></p><p class="okmsg" hidden></p>
  </details></div>`).join('');
 }
 $('#people').addEventListener('click',async e=>{
+ const d=e.target.closest('[data-a=del]');
+ if(d){
+  const row=d.closest('.person'),id=row.dataset.id,er=row.querySelector('.err');say(er,'');
+  if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='Точно удалить '+(people[id]?.name||'')+'?';d.style.background='var(--acc)';d.style.color='#fff';setTimeout(()=>{if(d.isConnected&&!d.disabled){d.classList.remove('sure');d.textContent='Удалить аккаунт';d.style.background='';d.style.color=''}},5000);return}
+  d.disabled=true;d.innerHTML='<span class="spin"></span>Удаляю…';
+  const {error}=await sb.rpc('delete_staff',{p_id:id});
+  if(error){d.disabled=false;d.textContent='Удалить аккаунт';d.classList.remove('sure');d.style.background='';d.style.color='';return say(er,/schema cache|delete_staff/i.test(error.message)?'Сначала запустите в Supabase SQL для удаления аккаунтов.':ru(error))}
+  const nm=people[id]?.name||'Сотрудник';row.style.transition='opacity .3s,transform .3s';row.style.opacity='0';row.style.transform='translateX(-20px)';
+  toast(nm+' удалён');setTimeout(loadPeople,320);return;
+ }
  const b=e.target.closest('[data-a=save]');if(!b)return;
  const row=b.closest('.person'),id=row.dataset.id,f=n=>row.querySelector(`[data-f=${n}]`);
  const er=row.querySelector('.err'),ok=row.querySelector('.okmsg');say(er,'');say(ok,'');
