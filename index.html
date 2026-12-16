@@ -645,7 +645,9 @@ async function loadShift(){
 function updCard(zid){
  const el=document.getElementById('z-'+zid);if(!el)return;
  const c=checks[zid],ph=photos.filter(p=>p.zone_id===zid);
- const dr=draft[zid]||(draft[zid]={status:c?.status==='issue'?'issue':'ok',note:c?.note||''});
+ const dr=draft[zid]||(draft[zid]={status:'ok',note:'',dirty:false});
+ // Пока сотрудник сам ничего не менял, показываем то, что сохранено на сервере
+ if(!dr.dirty){dr.status=c?.status==='issue'?'issue':'ok';dr.note=c?.note||''}
  const was=el.classList.contains('ok');el.classList.toggle('ok',!!c);
  const st=c?`${hm(c.done_at)} · ${people[c.user_id]?.name||'…'}`:'Не проверено';
  if(el._st!==st+!!c){el._st=st+!!c;el.querySelector('.st').innerHTML=(c?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'<span></span>';el.querySelector('.st span').textContent=st}
@@ -709,7 +711,7 @@ async function markDone(zid,btn){
  if(dr.status==='issue'&&!dr.note.trim())return zerr(zid,'Напишите, что не так.');
  zerr(zid,'');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Сохраняю…';
  const {data,error}=await sb.from('checks').upsert({shift,zone_id:zid,user_id:me.id,status:dr.status,note:dr.status==='issue'?dr.note.trim():''},{onConflict:'shift,zone_id'}).select().single();
- if(error)zerr(zid,'Не сохранилось: '+ru(error));else{const z=zones.find(x=>x.id===zid);const first=!checks[zid];checks[zid]=data;people[me.id]=me;if(navigator.vibrate)navigator.vibrate(30);if(first&&activeZones().some(x=>x.id!==zid&&!checks[x.id]))toast((z?.name||'Зона')+': проверено');else if(!first)toast('Изменения сохранены')}
+ if(error)zerr(zid,'Не сохранилось: '+ru(error));else{const z=zones.find(x=>x.id===zid);const first=!checks[zid];checks[zid]=data;draft[zid].dirty=false;people[me.id]=me;if(navigator.vibrate)navigator.vibrate(30);if(first&&activeZones().some(x=>x.id!==zid&&!checks[x.id]))toast((z?.name||'Зона')+': проверено');else if(!first)toast('Изменения сохранены')}
  updCard(zid);progress();
 }
 $('#zones').addEventListener('change',e=>{
@@ -719,10 +721,10 @@ $('#zones').addEventListener('change',e=>{
 $('#zones').addEventListener('click',e=>{
  const zone=e.target.closest('.zone');if(!zone)return;const zid=zone.dataset.z;
  const th=e.target.closest('.th');if(th)return openPhoto(th.dataset.path);
- const s=e.target.closest('.seg button');if(s){draft[zid].status=s.dataset.s;zerr(zid,'');updCard(zid);if(s.dataset.s==='issue')zone.querySelector('textarea').focus();return}
+ const s=e.target.closest('.seg button');if(s){draft[zid].status=s.dataset.s;draft[zid].dirty=true;zerr(zid,'');updCard(zid);if(s.dataset.s==='issue')zone.querySelector('textarea').focus();return}
  const d=e.target.closest('.done');if(d)markDone(zid,d);
 });
-$('#zones').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')draft[e.target.closest('.zone').dataset.z].note=e.target.value});
+$('#zones').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){const d=draft[e.target.closest('.zone').dataset.z];d.note=e.target.value;d.dirty=true}});
 
 /* ---------- Люди ---------- */
 const people={};
