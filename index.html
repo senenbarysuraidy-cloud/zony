@@ -126,6 +126,7 @@ header h1{font-size:20px;font-weight:700}
 nav{display:flex;gap:4px;margin-top:16px}
 nav a{flex:none;color:var(--hdmute);text-decoration:none;padding:12px 16px;border-radius:14px 14px 0 0;font-weight:600;display:flex;align-items:center;gap:8px;transition:color .2s,background .2s;position:relative}
 nav a svg{width:20px;height:20px}
+nav .sm{display:none}
 nav a:hover{color:var(--hdink)}
 nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 main.wrap{padding-top:22px;padding-bottom:60px}
@@ -135,7 +136,8 @@ section.view{animation:rise .45s var(--ease)}
  header{padding-bottom:18px}
  #me{display:none}
  nav{position:fixed;z-index:20;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));margin:0;padding:6px;gap:2px;justify-content:space-around;background:color-mix(in srgb,var(--hd) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:22px;box-shadow:0 14px 40px -10px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.07)}
- nav a{flex:1;flex-direction:column;gap:3px;padding:8px 2px;border-radius:16px;font-size:11px;font-weight:600}
+ nav a{flex:1;flex-direction:column;gap:3px;padding:8px 1px;border-radius:16px;font-size:10.5px;font-weight:600}
+ nav .lg{display:none}nav .sm{display:inline}
  nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
  nav a[aria-current=page] svg{animation:pop .35s var(--spring)}
  main.wrap{padding-bottom:120px}
@@ -149,8 +151,9 @@ section.view{animation:rise .45s var(--ease)}
  </div>
  <nav aria-label="Разделы">
   <a href="#smena" data-v="smena"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Смена</a>
+  <a href="#grafik" data-v="grafik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg>График</a>
   <a href="#otchet" data-v="otchet" class="mgr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Отчёт</a>
-  <a href="#ludi" data-v="ludi" class="mgr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></svg>Сотрудники</a>
+  <a href="#ludi" data-v="ludi" class="mgr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></svg><span class="lg">Сотрудники</span><span class="sm">Люди</span></a>
   <a href="#zony" data-v="zony" class="mgr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Зоны</a>
   <a href="#profil" data-v="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль</a>
  </nav>
@@ -169,6 +172,7 @@ section.view{animation:rise .45s var(--ease)}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:800}
 .hero h2{font-size:clamp(22px,4.5vw,30px);font-weight:800}
 .hero p{margin:4px 0 0;color:var(--mute)}
+.onshift{font-size:14px;margin-top:6px!important;color:var(--ink)!important;font-weight:600}
 .hero.full{background:linear-gradient(135deg,var(--okbg),var(--panel));border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
 .bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:12px;max-width:340px}
 .bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:6px;transition:width 1s var(--ease)}
@@ -205,10 +209,73 @@ section.view{animation:rise .45s var(--ease)}
 <section id="v-smena" class="view" hidden>
  <div class="hero" id="hero">
   <div class="ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="42"/><circle class="fg" id="ringFg" cx="50" cy="50" r="42"/></svg><b id="ringNum">0</b></div>
-  <div><h2 id="heroT">Начинаем обход</h2><p><b id="pCount">…</b> зон проверено</p><div class="bar" aria-hidden="true"><i id="pBar"></i></div></div>
+  <div><h2 id="heroT">Начинаем обход</h2><p><b id="pCount">…</b> зон проверено</p><p id="onShift" class="onshift" hidden></p><div class="bar" aria-hidden="true"><i id="pBar"></i></div></div>
  </div>
  <div id="zones" class="grid"></div>
 </section>
+
+<!-- График -->
+<style>
+.calbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.calbar h2{font-size:26px;font-weight:800;text-transform:capitalize;min-width:9ch}
+.calnav{display:flex;gap:6px}
+.calnav button{min-width:48px;padding:0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.lgi{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;padding:5px 12px 5px 5px;border-radius:30px;background:var(--panel);border:1px solid var(--line);animation:pop .35s var(--spring) both}
+.lgi i{width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.lgi small{color:var(--mute);font-weight:500}
+.lgi.me{border-color:var(--ink)}
+.wds,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wds{margin-bottom:6px}.wds span{font-size:12px;font-weight:700;color:var(--mute);text-align:center}
+.wds span:nth-child(n+6){color:var(--acc)}
+.dc{min-height:92px;padding:7px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;font-weight:500;position:relative;animation:rise .4s var(--ease) both;animation-delay:calc(var(--i)*12ms);cursor:pointer;text-align:left}
+.dc.blank{background:transparent;border:0;cursor:default;animation:none}
+.dc .n{font-size:14px;font-weight:700;line-height:1}
+.dc.past{opacity:.62}
+.dc.today{border:2px solid var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 15%,transparent)}
+.dc.mine{background:var(--okbg)}
+.dc .ppl{display:flex;flex-wrap:wrap;gap:3px}
+.dc .ppl i{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:8px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dc .ppl i{font-size:0}.dc .ppl i b{font-size:12px;font-weight:700}
+.dc .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%}
+.dc .dot.g{background:var(--ok)}.dc .dot.r{background:var(--acc)}
+@media(max-width:720px){.dc{min-height:64px;padding:5px 3px;border-radius:11px}.dc .ppl i{width:18px;height:18px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:10px}.dc .ppl i b{display:none}.wds,.cal{gap:4px}}
+.mine-list{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.mine-list li{background:var(--panel2);border-radius:12px;padding:6px 12px;font-weight:600;font-size:14px}
+.weekdays{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.weekdays label{margin:0;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--panel2);color:var(--ink);cursor:pointer}
+.weekdays input{width:18px;height:18px;min-height:0}
+#sheet{position:fixed;inset:0;z-index:35;background:rgba(10,9,8,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+#sheet .sh{background:var(--panel);width:min(100%,520px);border-radius:26px 26px 0 0;padding:20px 20px max(24px,env(safe-area-inset-bottom));max-height:85vh;overflow:auto;animation:up .35s var(--ease)}
+@keyframes up{from{transform:translateY(100%)}}
+@media(min-width:721px){#sheet{align-items:center}#sheet .sh{border-radius:26px}}
+#sheet h3{font-size:22px;font-weight:800}
+#sheet .chk{padding:10px 12px;background:var(--panel2);border-radius:14px;margin-top:8px}
+#sheet .chk i{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;flex:none}
+#sheet .chk span{flex:1}
+</style>
+<section id="v-grafik" class="view" hidden>
+ <div class="calbar"><h2 id="calT"></h2><div class="calnav"><button type="button" id="calPrev" aria-label="Предыдущий месяц">‹</button><button type="button" id="calNow">Сегодня</button><button type="button" id="calNext" aria-label="Следующий месяц">›</button></div></div>
+ <div class="legend" id="legend"></div>
+ <div class="wds" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+ <div class="cal" id="cal"></div>
+ <p class="muted" style="font-size:14px;margin:10px 0 18px">Число — вечер, когда начинается ночь: «16» значит ночь с 16 на 17.<span class="mgr-only"> Нажмите на день, чтобы поставить людей. Точка: зелёная — все зоны проверены, красная — что-то пропущено.</span></p>
+ <div class="box" id="myNights" hidden><h2>Ваши ночи</h2><p class="muted" id="myCount"></p><ul class="mine-list" id="myList"></ul></div>
+ <div class="box mgr-only" id="fillBox">
+  <h2>Заполнить по схеме</h2>
+  <p class="muted">Расставит сотрудника на весь период за один раз. Уже стоящие ночи не сбросятся.</p>
+  <div class="f2">
+   <div><label for="fWho">Сотрудник</label><select id="fWho"></select></div>
+   <div><label for="fPat">Схема</label><select id="fPat"><option value="2/2">2 через 2</option><option value="1/2">Сутки через двое (1/2)</option><option value="1/1">Через ночь (1/1)</option><option value="3/3">3 через 3</option><option value="1/3">1 через 3</option><option value="wd">По дням недели</option></select></div>
+   <div><label for="fFrom">Первая ночь</label><input type="date" id="fFrom"></div>
+   <div><label for="fTo">До</label><input type="date" id="fTo"></div>
+  </div>
+  <div class="weekdays" id="fWd" hidden><label><input type="checkbox" value="1">Пн</label><label><input type="checkbox" value="2">Вт</label><label><input type="checkbox" value="3">Ср</label><label><input type="checkbox" value="4">Чт</label><label><input type="checkbox" value="5">Пт</label><label><input type="checkbox" value="6">Сб</label><label><input type="checkbox" value="0">Вс</label></div>
+  <div class="acts"><button type="button" class="primary" id="fGo">Заполнить</button><button type="button" class="danger" id="fClear">Убрать его ночи за период</button></div>
+  <p class="err" id="fErr2" role="alert" hidden></p>
+ </div>
+</section>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh"><h3 id="shT"></h3><p class="muted" id="shSub"></p><div id="shList"></div><div class="acts"><button type="button" id="shClose" class="primary" style="flex:1">Готово</button></div></div></div>
 
 <!-- Отчёт -->
 <style>
@@ -496,7 +563,7 @@ async function enter(){
  if(!data.active)return msg('Аккаунт отключён','Менеджер отключил этот аккаунт. Если это ошибка, обратитесь к нему.',true);
  me=data;
  $('#me').textContent=me.name+(isMgr()?' · менеджер':'');$('#av').textContent=(me.name.trim()[0]||'?').toUpperCase();
- document.querySelectorAll('nav .mgr').forEach(a=>a.hidden=!isMgr());
+ document.querySelectorAll('nav .mgr,.mgr-only').forEach(a=>a.hidden=!isMgr());
  $('#pName').textContent=me.name;$('#pInfo').textContent='Логин: '+me.login+' · '+(isMgr()?'менеджер':'сотрудник смены');
  show('s-app');
  shift=keyOf(Date.now());$('#shiftLabel').textContent=label(shift);
@@ -509,7 +576,7 @@ $('#logout').onclick=async()=>{await sb.auth.signOut();me=null;location.hash='';
 function route(){
  if(!me)return;
  let v=location.hash.slice(1);
- const all=['smena','otchet','ludi','zony','profil'],mgr=['otchet','ludi','zony'];
+ const all=['smena','grafik','otchet','ludi','zony','profil'],mgr=['otchet','ludi','zony'];
  if(!all.includes(v)||(mgr.includes(v)&&!isMgr()))v='smena';
  view=v;
  all.forEach(x=>$('#v-'+x).hidden=x!==v);
@@ -520,6 +587,7 @@ function route(){
  if(v==='ludi')loadPeople();
  if(v==='zony')renderZoneEditor();
  if(v==='profil')loadTg();
+ if(v==='grafik')loadCal();
 }
 addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view==='smena'){const k=keyOf(Date.now());if(k!==shift){shift=k;$('#shiftLabel').textContent=label(shift);for(const z in draft)delete draft[z];buildCards()}loadShift()}});
@@ -553,6 +621,9 @@ async function loadShift(){
  await sign(photos.map(x=>x.path));
  await names([...Object.values(checks).map(r=>r.user_id)]);
  activeZones().forEach(z=>updCard(z.id));progress();
+ const ro=await sb.from('roster').select('user_id').eq('shift',shift);
+ const os=$('#onShift');
+ if(ro.error||!ro.data.length){os.hidden=true}else{await names(ro.data.map(x=>x.user_id));os.hidden=false;os.textContent='По графику: '+ro.data.map(x=>(people[x.user_id]?.name||'Сотрудник')+(x.user_id===me.id?' (вы)':'')).join(', ')}
 }
 function updCard(zid){
  const el=document.getElementById('z-'+zid);if(!el)return;
@@ -652,6 +723,8 @@ $('#rRefresh').onclick=()=>loadReport();
 async function loadReport(){
  const box=$('#days');if(!box.querySelector('.day'))box.innerHTML='<div class="sk"></div><div class="sk"></div>';
  const today=keyOf(Date.now()),from=addDays(today,-(reportDays-1));
+ const ro=await sb.from('roster').select('*').gte('shift',from).lte('shift',today);
+ const roster=ro.error?[]:ro.data;await names(roster.map(x=>x.user_id));
  const [c,p,z]=await Promise.all([
   sb.from('checks').select('*').gte('shift',from).lte('shift',today),
   sb.from('photos').select('*').gte('shift',from).lte('shift',today).order('taken_at'),
@@ -669,7 +742,7 @@ async function loadReport(){
   const ids=[...activeZones().map(x=>x.id),...new Set(cs.map(r=>r.zone_id).filter(id=>!activeZones().some(x=>x.id===id)))];
   const k=ids.filter(id=>cs.some(r=>r.zone_id===id)).length,now=n===today;
   done+=k;need+=ids.length;if(!now)miss+=ids.length-k;iss+=cs.filter(r=>r.status==='issue').length;
-  return `<article class="day"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>`+ids.map(id=>{
+  return `<article class="day"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>${(()=>{const w=roster.filter(x=>x.shift===n).map(x=>people[x.user_id]?.name||'Сотрудник');return w.length?`<p class="muted" style="margin:-2px 0 6px;font-size:14px">По графику: <b style="color:var(--ink)">${esc(w.join(', '))}</b></p>`:''})()}`+ids.map(id=>{
    const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zn?.name||'Удалённая зона';
    const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
    const line=r?`${hm(r.done_at)} · ${(people[r.user_id]?.name||'Сотрудник')+(people[r.user_id]?.deleted?' (удалён)':'')} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
@@ -804,6 +877,111 @@ $('#fPass').addEventListener('submit',async e=>{
  if(error)return say('#pErr',ru(error));
  $('#nPass').value='';say('#pOk','Пароль изменён.');toast('Пароль изменён');
 });
+
+/* ---------- График ---------- */
+const PAL=['#17915a','#2f7fd8','#d9432b','#9b51e0','#d98e04','#0f9b9b','#e0568a','#5b6f1f','#7a5c3e','#3b5bdb'];
+const colorOf=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+const MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+let calY=0,calM=0,staff=[],roster=[],calChecks={},sheetDay='';
+const ymd=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const initial=n=>(String(n||'?').trim()[0]||'?').toUpperCase();
+function calRange(){const last=new Date(calY,calM+1,0).getDate();return [ymd(calY,calM,1),ymd(calY,calM,last),last]}
+async function loadCal(){
+ if(!calY){const [y,m]=shift.split('-').map(Number);calY=y;calM=m-1}
+ const [a,b]=calRange();
+ $('#calT').textContent=MONTHS[calM]+' '+calY;
+ const [ro,pr,ch]=await Promise.all([
+  sb.from('roster').select('*').gte('shift',a).lte('shift',b),
+  sb.from('profiles').select('*').order('created_at'),
+  isMgr()?sb.from('checks').select('shift,zone_id').gte('shift',a).lte('shift',b):Promise.resolve({data:[]})]);
+ if(ro.error){$('#cal').innerHTML=`<p class="err" style="grid-column:1/-1">${/roster|schema cache|does not exist/i.test(ro.error.message)?'Сначала запустите в Supabase SQL для графика.':esc(ru(ro.error))}</p>`;return}
+ (pr.data||[]).forEach(p=>people[p.id]=p);
+ staff=(pr.data||[]).filter(p=>p.active&&!p.deleted);
+ roster=ro.data;
+ calChecks={};(ch.data||[]).forEach(x=>calChecks[x.shift]=(calChecks[x.shift]||0)+1);
+ renderCal();fillSelect();
+}
+function renderCal(){
+ const [a,b,last]=calRange(),first=(new Date(calY,calM,1).getDay()+6)%7,nz=activeZones().length;
+ const by={};roster.forEach(x=>(by[x.shift]=by[x.shift]||[]).push(x.user_id));
+ let html='';for(let i=0;i<first;i++)html+='<div class="dc blank"></div>';
+ for(let d=1;d<=last;d++){
+  const k=ymd(calY,calM,d),ids=(by[k]||[]).sort((x,y)=>(people[x]?.name||'').localeCompare(people[y]?.name||''));
+  const past=k<shift,cls=['dc',past?'past':'',k===shift?'today':'',ids.includes(me.id)?'mine':''].join(' ');
+  const done=calChecks[k]||0,dot=isMgr()&&(past||k===shift)&&(ids.length||done)?(done>=nz&&nz?'g':past?'r':''):'';
+  html+=`<button type="button" class="${cls}" data-d="${k}" style="--i:${d}" aria-label="${esc(label(k))}: ${esc(ids.map(i=>people[i]?.name||'').join(', ')||'никого')}"><span class="n">${d}</span>${dot?`<span class="dot ${dot}"></span>`:''}<span class="ppl">${ids.map(i=>`<i style="--c:${colorOf(i)}" title="${esc(people[i]?.name||'')}">${esc(initial(people[i]?.name))}<b>${esc(people[i]?.name||'')}</b></i>`).join('')}</span></button>`;
+ }
+ $('#cal').innerHTML=html;
+ const cnt={};roster.forEach(x=>cnt[x.user_id]=(cnt[x.user_id]||0)+1);
+ const shown=[...new Set([...staff.map(p=>p.id),...Object.keys(cnt)])];
+ $('#legend').innerHTML=shown.map((id,i)=>`<span class="lgi${id===me.id?' me':''}" style="--c:${colorOf(id)};animation-delay:${i*40}ms"><i>${esc(initial(people[id]?.name))}</i>${esc(people[id]?.name||'Сотрудник')} <small>${cnt[id]||0} ноч.</small></span>`).join('');
+ const mine=roster.filter(x=>x.user_id===me.id).map(x=>x.shift).sort();
+ const up=mine.filter(k=>k>=shift);
+ $('#myNights').hidden=!mine.length;
+ $('#myCount').textContent=`В этом месяце: ${mine.length} ${mine.length%10===1&&mine.length%100!==11?'ночь':[2,3,4].includes(mine.length%10)&&![12,13,14].includes(mine.length%100)?'ночи':'ночей'}`;
+ $('#myList').innerHTML=(up.length?up:mine).map(k=>`<li>${esc(label(k).replace('Ночь ',''))}${k===shift?' · сегодня':''}</li>`).join('');
+}
+function fillSelect(){
+ if(!isMgr())return;const sel=$('#fWho'),v=sel.value;
+ sel.innerHTML=staff.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');if(v)sel.value=v;
+ const [a,b]=calRange();if(!$('#fFrom').value||!$('#fFrom').value.startsWith(a.slice(0,7))){$('#fFrom').value=a<shift&&shift<=b?shift:a;$('#fTo').value=b}
+}
+$('#calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--}loadCal()};
+$('#calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++}loadCal()};
+$('#calNow').onclick=()=>{calY=0;loadCal()};
+$('#cal').addEventListener('click',e=>{const c=e.target.closest('.dc:not(.blank)');if(c)openSheet(c.dataset.d)});
+function openSheet(k){
+ sheetDay=k;$('#shT').textContent=label(k);
+ const ids=roster.filter(x=>x.shift===k).map(x=>x.user_id);
+ if(isMgr()){
+  $('#shSub').textContent='Отметьте, кто выходит в эту ночь. Сохраняется сразу.';
+  $('#shList').innerHTML=staff.map(p=>`<label class="chk"><i style="--c:${colorOf(p.id)}">${esc(initial(p.name))}</i><span>${esc(p.name)}</span><input type="checkbox" role="switch" data-id="${esc(p.id)}"${ids.includes(p.id)?' checked':''}></label>`).join('')||'<p class="muted">Сначала добавьте сотрудников во вкладке «Сотрудники».</p>';
+ }else{
+  $('#shSub').textContent=ids.length?'Выходят по графику:':'В эту ночь никого нет в графике.';
+  $('#shList').innerHTML=ids.map(id=>`<div class="chk"><i style="--c:${colorOf(id)}">${esc(initial(people[id]?.name))}</i><span>${esc(people[id]?.name||'Сотрудник')}${id===me.id?' (вы)':''}</span></div>`).join('');
+ }
+ $('#sheet').hidden=false;$('#shClose').focus();
+}
+function closeSheet(){$('#sheet').hidden=true;renderCal()}
+$('#shClose').onclick=closeSheet;
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+$('#shList').addEventListener('change',async e=>{
+ const inp=e.target.closest('input[data-id]');if(!inp)return;const id=inp.dataset.id,k=sheetDay;inp.disabled=true;
+ const res=inp.checked?await sb.from('roster').insert({shift:k,user_id:id}):await sb.from('roster').delete().eq('shift',k).eq('user_id',id);
+ inp.disabled=false;
+ if(res.error&&!/duplicate/i.test(res.error.message)){inp.checked=!inp.checked;return toast('Не сохранилось: '+ru(res.error))}
+ if(inp.checked){if(!roster.some(x=>x.shift===k&&x.user_id===id))roster.push({shift:k,user_id:id})}else roster=roster.filter(x=>!(x.shift===k&&x.user_id===id));
+ renderCal();
+});
+$('#fPat').onchange=()=>{$('#fWd').hidden=$('#fPat').value!=='wd'};
+function patternDays(){
+ const a=$('#fFrom').value,b=$('#fTo').value,pat=$('#fPat').value;if(!a||!b||b<a)return null;
+ const wd=[...document.querySelectorAll('#fWd input:checked')].map(x=>+x.value);
+ const out=[];let i=0;
+ for(let k=a;k<=b;k=addDays(k,1),i++){
+  if(pat==='wd'){const [y,m,d]=k.split('-').map(Number);if(wd.includes(new Date(y,m-1,d).getDay()))out.push(k)}
+  else{const [on,off]=pat.split('/').map(Number);if(i%(on+off)<on)out.push(k)}
+  if(i>400)break;
+ }
+ return out;
+}
+$('#fGo').onclick=async()=>{
+ say('#fErr2','');const id=$('#fWho').value;if(!id)return say('#fErr2','Выберите сотрудника.');
+ const days=patternDays();if(!days)return say('#fErr2','Проверьте даты: «До» должна быть не раньше первой ночи.');
+ if(!days.length)return say('#fErr2',$('#fPat').value==='wd'?'Отметьте дни недели.':'В этот период не попала ни одна ночь.');
+ const b=$('#fGo');b.disabled=true;
+ const {error}=await sb.from('roster').upsert(days.map(k=>({shift:k,user_id:id})),{onConflict:'shift,user_id',ignoreDuplicates:true});
+ b.disabled=false;if(error)return say('#fErr2',ru(error));
+ toast(`${people[id]?.name||'Сотрудник'}: поставлено ночей ${days.length}`);loadCal();
+};
+$('#fClear').onclick=async()=>{
+ say('#fErr2','');const id=$('#fWho').value,a=$('#fFrom').value,b=$('#fTo').value;if(!id||!a||!b)return;
+ const btn=$('#fClear');if(!btn.classList.contains('sure')){btn.classList.add('sure');btn.textContent='Точно убрать?';setTimeout(()=>{btn.classList.remove('sure');btn.textContent='Убрать его ночи за период'},4000);return}
+ const {error}=await sb.from('roster').delete().eq('user_id',id).gte('shift',a).lte('shift',b);
+ btn.classList.remove('sure');btn.textContent='Убрать его ночи за период';
+ if(error)return say('#fErr2',ru(error));toast('Ночи убраны');loadCal();
+};
 
 /* ---------- Telegram ---------- */
 let tg=null,tgFound=[];
