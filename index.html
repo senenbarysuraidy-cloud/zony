@@ -354,6 +354,22 @@ button,.btn,nav a{position:relative;overflow:hidden}
 </style>
 <!-- Отчёт -->
 <style>
+.mem{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;animation:rise .45s var(--ease) both}
+.memh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.memh span{color:var(--mute);font-size:14px}
+.memb{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 12px}
+.memb i{display:block;height:100%;width:0;background:var(--ok);border-radius:8px;transition:width 1s var(--ease)}
+.memb i.mid{background:#d98e04}.memb i.hi{background:var(--acc)}
+.memr{display:flex;gap:8px;flex-wrap:wrap}
+.memr select{flex:1 1 180px;width:auto}
+.danger.sure{background:var(--acc);color:#fff;border-color:var(--acc);animation:shake .35s}
+.dact{margin:2px 0 8px}
+.dact summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px;font-weight:600;padding:4px 0}
+.dact summary::-webkit-details-marker{display:none}
+.dact summary svg{width:16px;height:16px}
+.dbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;animation:rise .25s var(--ease)}
+.dbtns button{flex:1 1 150px;min-height:44px;font-size:14px}
+.dnote{font-size:13px;margin:8px 0 0}
 .rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .per{display:flex;gap:4px;background:var(--panel);padding:5px;border-radius:16px;border:1px solid var(--line)}
 .per button{border:0;background:transparent;min-height:40px;border-radius:12px;color:var(--mute)}
@@ -384,7 +400,13 @@ button,.btn,nav a{position:relative;overflow:hidden}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.row .ph{justify-content:flex-start;padding-left:17px}}
 </style>
 <section id="v-otchet" class="view" hidden>
- <div class="rtop"><div class="per" role="group" aria-label="Период"><button type="button" data-d="7" aria-pressed="true">7 ночей</button><button type="button" data-d="30" aria-pressed="false">30 ночей</button></div><button type="button" id="rRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Обновить</button></div>
+ <div class="rtop"><div class="per" role="group" aria-label="Период"><button type="button" data-d="7" aria-pressed="true">7 ночей</button><button type="button" data-d="30" aria-pressed="false">30 ночей</button><button type="button" data-d="90" aria-pressed="false">90 ночей</button></div><button type="button" id="rRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Обновить</button></div>
+ <div class="mem" id="mem" hidden>
+  <div class="memh"><b>Память под фото</b><span id="memT">…</span></div>
+  <div class="memb"><i id="memBar"></i></div>
+  <div class="memr"><select id="memAge" aria-label="Старше скольких дней"><option value="30">Фото старше 30 дней</option><option value="60">Фото старше 60 дней</option><option value="90" selected>Фото старше 90 дней</option></select><button type="button" class="danger" id="memGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Удалить</button></div>
+  <p class="okmsg" id="memMsg" role="status" hidden></p>
+ </div>
  <div id="sum" class="sum"></div>
  <div id="days"><div class="sk"></div><div class="sk"></div></div>
 </section>
@@ -894,6 +916,7 @@ document.querySelector('.per').addEventListener('click',e=>{
 });
 $('#rRefresh').onclick=()=>loadReport();
 async function loadReport(){
+ loadMem();
  const box=$('#days');if(!box.querySelector('.day'))box.innerHTML='<div class="sk"></div><div class="sk"></div>';
  const today=keyOf(Date.now()),from=addDays(today,-(reportDays-1));
  const ro=await sb.from('roster').select('*').gte('shift',from).lte('shift',today);
@@ -909,14 +932,17 @@ async function loadReport(){
  await sign(p.data.map(r=>r.path));repPhotos=p.data;
  // Отчёт начинается с ночи, когда сайт запустили (создан первый аккаунт)
  if(!startKey){const f=await sb.from('profiles').select('created_at').order('created_at').limit(1);startKey=f.data?.[0]?keyOf(f.data[0].created_at):today}
- const nights=[];for(let i=0;i<reportDays;i++){const n=addDays(today,-i);if(n<startKey)break;nights.push(n)}
+ const pg=await sb.from('purged_nights').select('shift').gte('shift',from).lte('shift',today);
+ const gone=new Set(pg.error?[]:pg.data.map(x=>x.shift));
+ const nights=[];for(let i=0;i<reportDays;i++){const n=addDays(today,-i);if(n<startKey)break;if(!gone.has(n))nights.push(n)}
  let done=0,need=0,miss=0,iss=0;
  box.innerHTML=nights.map(n=>{
   const cs=c.data.filter(r=>r.shift===n),ps=p.data.filter(r=>r.shift===n);
   const ids=[...activeZones().map(x=>x.id),...new Set(cs.map(r=>r.zone_id).filter(id=>!activeZones().some(x=>x.id===id)))];
   const k=ids.filter(id=>cs.some(r=>r.zone_id===id)).length,now=n===today;
   done+=k;need+=ids.length;if(!now)miss+=ids.length-k;iss+=cs.filter(r=>r.status==='issue').length;
-  return `<article class="day"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>${(()=>{const w=roster.filter(x=>x.shift===n).map(x=>people[x.user_id]?.name||'Сотрудник');return w.length?`<p class="muted" style="margin:-2px 0 6px;font-size:14px">По графику: <b style="color:var(--ink)">${esc(w.join(', '))}</b></p>`:''})()}`+ids.map(id=>{
+  const delUi=isMgr()&&!now&&(cs.length||ps.length)?`<details class="dact"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Удалить…</span></summary><div class="dbtns"><button type="button" class="danger" data-del="photos" data-n="${esc(n)}"${ps.length?'':' disabled'}>Только фото · ${ps.length} шт.</button><button type="button" class="danger" data-del="night" data-n="${esc(n)}">Ночь целиком</button></div><p class="muted dnote">«Только фото» освобождает место, отметки остаются. «Ночь целиком» удаляет фото, отметки и комментарии, график смен остаётся.</p><p class="err" hidden></p></details>`:'';
+  return `<article class="day" data-n="${esc(n)}"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>${delUi}${(()=>{const w=roster.filter(x=>x.shift===n).map(x=>people[x.user_id]?.name||'Сотрудник');return w.length?`<p class="muted" style="margin:-2px 0 6px;font-size:14px">По графику: <b style="color:var(--ink)">${esc(w.join(', '))}</b></p>`:''})()}`+ids.map(id=>{
    const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zname(zn);
    const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
    const line=r?`${hm(r.done_at)} · ${(people[r.user_id]?.name||'Сотрудник')+(people[r.user_id]?.deleted?' (удалён)':'')} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
@@ -1043,6 +1069,53 @@ $('#bAdd').onclick=async()=>{
  b.disabled=false;if(error)return say('#bErr',/section/.test(error.message)?'Сначала запустите в Supabase SQL для групп.':ru(error));
  $('#bCodes').value='';toast(`Добавлено холодильников: ${add.length}`);await loadZones();renderZoneEditor();
 };
+/* ---------- Память и удаление старых ночей ---------- */
+async function purge(build,onStep){
+ let total=0;
+ for(;;){
+  const {data,error}=await build(sb.from('photos').select('id,path')).limit(200);
+  if(error)throw error;if(!data.length)break;
+  const rm=await sb.storage.from('photos').remove(data.map(x=>x.path));if(rm.error)throw rm.error;
+  const del=await sb.from('photos').delete().in('id',data.map(x=>x.id));if(del.error)throw del.error;
+  total+=data.length;onStep&&onStep(total);
+ }
+ return total;
+}
+async function loadMem(){
+ if(!isMgr())return;$('#mem').hidden=false;
+ const {count,error}=await sb.from('photos').select('id',{count:'exact',head:true});
+ if(error){$('#memT').textContent='';return}
+ const mb=count*0.25,pc=Math.min(100,mb/1024*100);
+ $('#memT').textContent=`${count} фото ≈ ${mb<1024?Math.round(mb)+' МБ':(mb/1024).toFixed(2)+' ГБ'} из 1 ГБ`;
+ const bar=$('#memBar');bar.style.width=pc+'%';bar.className=pc>80?'hi':pc>50?'mid':'';
+}
+$('#memGo').onclick=async()=>{
+ const b=$('#memGo'),age=+$('#memAge').value,cut=addDays(keyOf(Date.now()),-age);
+ if(!b.classList.contains('sure')){b.classList.add('sure');b.lastChild.textContent='Точно удалить?';setTimeout(()=>{if(!b.disabled){b.classList.remove('sure');b.lastChild.textContent='Удалить'}},4000);return}
+ b.disabled=true;say('#memMsg','Удаляю…');
+ try{const t=await purge(q=>q.lt('shift',cut),n=>say('#memMsg',`Удалено ${n}…`));say('#memMsg',t?`Удалено фото: ${t}. Отметки о проверках остались.`:`Фото старше ${age} дней нет.`);if(t)toast('Освобождено ≈ '+Math.round(t*0.25)+' МБ')}
+ catch(err){say('#memMsg','Ошибка: '+ru(err))}
+ b.disabled=false;b.classList.remove('sure');b.lastChild.textContent='Удалить';loadReport();
+};
+$('#days').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-del]');if(!b)return;
+ const day=b.closest('.day'),n=b.dataset.n,er=day.querySelector('.dact .err'),kind=b.dataset.del;say(er,'');
+ if(!b.classList.contains('sure')){const t=b.textContent;b.dataset.t=t;b.classList.add('sure');b.textContent=kind==='night'?'Точно удалить всю ночь?':'Точно удалить фото?';setTimeout(()=>{if(b.isConnected&&!b.disabled){b.classList.remove('sure');b.textContent=b.dataset.t}},4000);return}
+ day.querySelectorAll('[data-del]').forEach(x=>x.disabled=true);b.innerHTML='<span class="spin"></span>Удаляю…';
+ try{
+  const t=await purge(q=>q.eq('shift',n));
+  if(kind==='night'){
+   await sb.from('issue_comments').delete().eq('shift',n);
+   const c=await sb.from('checks').delete().eq('shift',n);if(c.error)throw c.error;
+   const pm=await sb.from('purged_nights').upsert({shift:n},{onConflict:'shift',ignoreDuplicates:true});
+   if(pm.error)toast('Ночь удалена, но останется в отчёте: запустите SQL для удалённых ночей');
+  }
+  day.style.transition='opacity .35s,transform .35s';day.style.opacity='0';day.style.transform='scale(.97)';
+  toast(kind==='night'?label(n)+' удалена':`Удалено фото: ${t}`);
+  setTimeout(loadReport,380);
+ }catch(err){say(er,ru(err));day.querySelectorAll('[data-del]').forEach(x=>x.disabled=false);b.classList.remove('sure');b.textContent=b.dataset.t}
+});
+
 $('#cleanBtn').onclick=async()=>{
  const b=$('#cleanBtn'),cut=addDays(keyOf(Date.now()),-90);b.disabled=true;say('#cleanMsg','Удаляю…');
  let total=0;
