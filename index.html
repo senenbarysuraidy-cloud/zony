@@ -183,6 +183,15 @@ section.view{animation:rise .45s var(--ease)}
 @keyframes celebrate{0%{transform:scale(1)}35%{transform:scale(1.03);box-shadow:0 0 0 8px color-mix(in srgb,var(--ok) 18%,transparent)}100%{transform:scale(1)}}
 .zh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .zh h2{font-size:21px;font-weight:700}
+.zh h2 small{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:3px}
+.gh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 2px -4px;animation:rise .4s var(--ease) both}
+.gh:first-child{margin-top:0}
+.gh h3{font-size:22px;font-weight:800}
+.gc{font-size:14px;font-weight:700;padding:5px 12px;border-radius:30px;background:var(--accbg);color:var(--acc)}
+.gc.ok{background:var(--okbg);color:var(--okink)}
+.gend{grid-column:1/-1;height:6px}
+.zone.ing{border-left:4px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.zone.ing.ok{border-left-color:var(--ok)}
 .st{font-size:13px;font-weight:700;padding:5px 11px;border-radius:30px;background:var(--accbg);color:var(--acc);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
 .zone.ok .st{background:var(--okbg);color:var(--okink);white-space:normal;text-align:right}
 .st svg{width:14px;height:14px}
@@ -384,6 +393,15 @@ section.view{animation:rise .45s var(--ease)}
   <p class="muted">Порядок здесь — порядок обхода у сотрудников. Скрытая зона пропадает из смены, но остаётся в старых отчётах.</p>
   <div id="zlist"></div>
   <div class="acts"><button type="button" id="zAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить зону</button></div>
+ </div>
+ <div class="box">
+  <h2>Добавить холодильники в группу</h2>
+  <p class="muted">Каждый холодильник станет отдельной карточкой со своими фото и отметкой. Если такой группы ещё нет, она появится в конце списка.</p>
+  <div class="f2"><div><label for="bSec">Группа</label><input id="bSec" maxlength="60" placeholder="Молочные продукты"></div>
+  <div><label for="bHint">Что проверить</label><input id="bHint" maxlength="200" placeholder="Сроки, упаковка, температура"></div></div>
+  <label for="bCodes">Холодильники, каждый с новой строки</label><textarea id="bCodes" rows="4" placeholder="H00-16-01&#10;H00-17-01" spellcheck="false"></textarea>
+  <div class="acts"><button type="button" class="primary" id="bAdd">Добавить</button></div>
+  <p class="err" id="bErr" role="alert" hidden></p>
  </div>
  <div class="box">
   <h2>Место под фото</h2>
@@ -617,9 +635,11 @@ async function loadZones(){
  zones=data||[];buildCards();
 }
 const activeZones=()=>zones.filter(z=>z.active);
+const zname=z=>z?(z.section?z.section+' · '+z.name:z.name):'Удалённая зона';
 function buildCards(){
- $('#zones').innerHTML=activeZones().map((z,i)=>`<article class="zone" id="z-${esc(z.id)}" data-z="${esc(z.id)}" style="--i:${i}">
-<div class="zh"><h2>${esc(z.name)}</h2><span class="st"></span></div>
+ let prevSec='';
+ $('#zones').innerHTML=activeZones().map((z,i)=>{const sec=z.section||'';const head=sec&&sec!==prevSec?`<div class="gh" data-sec="${esc(sec)}"><h3>${esc(sec)}</h3><span class="gc"></span></div>`:'';const gap=!sec&&prevSec?'<div class="gend"></div>':'';prevSec=sec;return gap+head+`<article class="zone${sec?' ing':''}" id="z-${esc(z.id)}" data-z="${esc(z.id)}" style="--i:${i}">
+<div class="zh"><h2>${sec?'<small>'+esc(sec)+'</small>':''}${esc(z.name)}</h2><span class="st"></span></div>
 ${z.hint?`<p class="hint">${esc(z.hint)}</p>`:''}
 <div class="ph"></div>
 <label class="btn primary cam"><input type="file" accept="image/*" capture="environment" multiple><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Сделать фото</label>
@@ -628,7 +648,7 @@ ${z.hint?`<p class="hint">${esc(z.hint)}</p>`:''}
 <button type="button" class="done go">Зона проверена</button>
 <p class="err" role="alert" hidden></p>
 <div class="cm" data-s="${esc(shift)}" data-z="${esc(z.id)}"><h4>Комментарии</h4><div class="cml"></div>${cmForm()}</div>
-</article>`).join('')||'<p class="muted">Зон пока нет. Менеджер добавляет их во вкладке «Зоны».</p>';
+</article>`}).join('')||'<p class="muted">Зон пока нет. Менеджер добавляет их во вкладке «Зоны».</p>';
  activeZones().forEach(z=>updCard(z.id));progress();
 }
 async function loadShift(){
@@ -671,6 +691,7 @@ function progress(){
  $('#ringNum').textContent=n;
  $('#heroT').textContent=full?'Все зоны проверены':n?'Осталось '+(z.length-n)+(z.length-n===1?' зона':z.length-n<5?' зоны':' зон'):'Начинаем обход';
  $('#hero').classList.toggle('full',!!full);
+ document.querySelectorAll('#zones .gh').forEach(h=>{const g=z.filter(x=>(x.section||'')===h.dataset.sec),d=g.filter(x=>checks[x.id]).length,el=h.querySelector('.gc');el.textContent=d+' из '+g.length;el.classList.toggle('ok',d===g.length)});
  if(full&&lastDone>=0&&lastDone<n){confetti();toast('Смена закрыта, все зоны проверены')}
  lastDone=n;
 }
@@ -696,7 +717,7 @@ async function addPhotos(zid,files){
  for(let i=0;i<list.length;i++){
   busy[zid]=list.length>1?`Загружаю ${i+1} из ${list.length}…`:'Загружаю фото…';updCard(zid);
   try{
-   const blob=await shrink(list[i],z.name);
+   const blob=await shrink(list[i],zname(z));
    const path=`${shift}/${zid}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
    const up=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});
    if(up.error)throw up.error;
@@ -713,7 +734,7 @@ async function markDone(zid,btn){
  if(dr.status==='issue'&&!dr.note.trim())return zerr(zid,'Напишите, что не так.');
  zerr(zid,'');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Сохраняю…';
  const {data,error}=await sb.from('checks').upsert({shift,zone_id:zid,user_id:me.id,status:dr.status,note:dr.status==='issue'?dr.note.trim():''},{onConflict:'shift,zone_id'}).select().single();
- if(error)zerr(zid,'Не сохранилось: '+ru(error));else{const z=zones.find(x=>x.id===zid);const first=!checks[zid];checks[zid]=data;draft[zid].dirty=false;people[me.id]=me;if(navigator.vibrate)navigator.vibrate(30);if(first&&activeZones().some(x=>x.id!==zid&&!checks[x.id]))toast((z?.name||'Зона')+': проверено');else if(!first)toast('Изменения сохранены')}
+ if(error)zerr(zid,'Не сохранилось: '+ru(error));else{const z=zones.find(x=>x.id===zid);const first=!checks[zid];checks[zid]=data;draft[zid].dirty=false;people[me.id]=me;if(navigator.vibrate)navigator.vibrate(30);if(first&&activeZones().some(x=>x.id!==zid&&!checks[x.id]))toast(zname(z)+': проверено');else if(!first)toast('Изменения сохранены')}
  updCard(zid);progress();
 }
 $('#zones').addEventListener('change',e=>{
@@ -766,7 +787,7 @@ async function loadReport(){
   const k=ids.filter(id=>cs.some(r=>r.zone_id===id)).length,now=n===today;
   done+=k;need+=ids.length;if(!now)miss+=ids.length-k;iss+=cs.filter(r=>r.status==='issue').length;
   return `<article class="day"><div class="dh"><h2>${esc(label(n))}${now?' · идёт сейчас':''}</h2><span class="badge ${k>=ids.length?'full':'part'}">${k} из ${ids.length}</span></div>${(()=>{const w=roster.filter(x=>x.shift===n).map(x=>people[x.user_id]?.name||'Сотрудник');return w.length?`<p class="muted" style="margin:-2px 0 6px;font-size:14px">По графику: <b style="color:var(--ink)">${esc(w.join(', '))}</b></p>`:''})()}`+ids.map(id=>{
-   const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zn?.name||'Удалённая зона';
+   const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zname(zn);
    const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
    const line=r?`${hm(r.done_at)} · ${(people[r.user_id]?.name||'Сотрудник')+(people[r.user_id]?.deleted?' (удалён)':'')} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
    const cm=`<div class="cm" data-s="${esc(n)}" data-z="${esc(id)}"><h4>Комментарии${cmFor(n,id).length?' · '+cmFor(n,id).length:''}</h4><div class="cml">${cmList(n,id)}</div>${cmForm()}</div>`;
@@ -849,7 +870,8 @@ $('#fAdd').addEventListener('submit',async e=>{
 function renderZoneEditor(){
  $('#zlist').innerHTML=zones.map((z,i)=>`<div class="person" data-id="${esc(z.id)}">
  <div class="f2"><div><label>Название</label><input data-f="name" maxlength="60" value="${esc(z.name)}"></div>
- <div><label>Что проверить</label><input data-f="hint" maxlength="200" value="${esc(z.hint)}"></div></div>
+ <div><label>Что проверить</label><input data-f="hint" maxlength="200" value="${esc(z.hint)}"></div>
+ <div><label>Группа (необязательно)</label><input data-f="section" maxlength="60" placeholder="Молочные продукты" value="${esc(z.section||'')}"></div></div>
  <label class="chk"><input type="checkbox" role="switch" data-f="active"${z.active?' checked':''}> Показывать в смене</label>
  <div class="acts"><button type="button" class="primary" data-a="save">Сохранить</button><button type="button" data-a="up"${i?'':' disabled'} aria-label="Выше">↑</button><button type="button" data-a="down"${i<zones.length-1?'':' disabled'} aria-label="Ниже">↓</button></div>
  <p class="err" hidden></p><p class="okmsg" hidden></p></div>`).join('')||'<p class="muted">Зон нет.</p>';
@@ -861,7 +883,7 @@ $('#zlist').addEventListener('click',async e=>{
  if(b.dataset.a==='save'){
   const name=f('name').value.trim();if(!name)return say(er,'Введите название.');
   b.disabled=true;
-  const {error}=await sb.from('zones').update({name,hint:f('hint').value.trim(),active:f('active').checked}).eq('id',id);
+  const {error}=await sb.from('zones').update({name,hint:f('hint').value.trim(),active:f('active').checked,section:f('section').value.trim()}).eq('id',id);
   b.disabled=false;if(error)return say(er,ru(error));
   say(ok,'Сохранено.');toast('Зона сохранена');await loadZones();return;
  }
@@ -876,6 +898,20 @@ $('#zAdd').onclick=async()=>{
  if(error)return note(ru(error));
  await loadZones();renderZoneEditor();
  const inp=[...document.querySelectorAll('#zlist [data-f=name]')].pop();inp?.focus();inp?.select();
+};
+$('#bAdd').onclick=async()=>{
+ say('#bErr','');const sec=$('#bSec').value.trim(),hint=$('#bHint').value.trim();
+ const codes=[...new Set($('#bCodes').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean))];
+ if(!sec)return say('#bErr','Впишите название группы.');if(!codes.length)return say('#bErr','Впишите хотя бы один холодильник.');
+ const ex=new Set(zones.filter(z=>(z.section||'')===sec).map(z=>z.name));const add=codes.filter(c=>!ex.has(c));
+ if(!add.length)return say('#bErr','Эти холодильники уже есть в группе.');
+ const inG=zones.filter(z=>(z.section||'')===sec),base=inG.length?Math.max(...inG.map(z=>z.position)):Math.max(0,...zones.map(z=>z.position))+100;
+ const after=zones.filter(z=>z.position>base&&(z.section||'')!==sec);
+ if(after.length&&after[0].position<=base+add.length){for(const z of after){const {error}=await sb.from('zones').update({position:z.position+add.length+100}).eq('id',z.id);if(error)return say('#bErr',ru(error))}}
+ const b=$('#bAdd');b.disabled=true;
+ const {error}=await sb.from('zones').insert(add.map((c,i)=>({name:c.slice(0,60),hint:hint||(inG[0]?.hint||''),position:base+i+1,section:sec})));
+ b.disabled=false;if(error)return say('#bErr',/section/.test(error.message)?'Сначала запустите в Supabase SQL для групп.':ru(error));
+ $('#bCodes').value='';toast(`Добавлено холодильников: ${add.length}`);await loadZones();renderZoneEditor();
 };
 $('#cleanBtn').onclick=async()=>{
  const b=$('#cleanBtn'),cut=addDays(keyOf(Date.now()),-90);b.disabled=true;say('#cleanMsg','Удаляю…');
