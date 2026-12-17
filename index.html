@@ -181,10 +181,42 @@ section.view{animation:rise .45s var(--ease)}
 .zone.ok{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
 .zone.justdone{animation:celebrate .7s var(--spring)}
 @keyframes celebrate{0%{transform:scale(1)}35%{transform:scale(1.03);box-shadow:0 0 0 8px color-mix(in srgb,var(--ok) 18%,transparent)}100%{transform:scale(1)}}
-.zh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.zh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-radius:12px}
+.zone.ok .zh{cursor:pointer}
+.zr{display:flex;align-items:center;gap:6px;flex:none;max-width:62%}
+.chev{width:20px;height:20px;color:var(--mute);transition:transform .3s var(--ease);flex:none;display:none}
+.zone.ok .chev{display:block;transform:rotate(180deg)}
+.zone.ok.collapsed .chev{transform:none}
+.zone{gap:0!important}
+.zsum{font-size:14px;color:var(--mute);max-height:0;opacity:0;overflow:hidden;transition:max-height .3s var(--ease),opacity .3s,margin .3s;cursor:pointer}
+.zone.collapsed .zsum{max-height:24px;opacity:1;margin-top:6px}
+.zone.iss .zsum{color:var(--acc);font-weight:600}
+.zb{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s var(--ease)}
+.zbi{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.zone.collapsed .zb{grid-template-rows:0fr}
+.zone.collapsed .zbi{visibility:hidden;transition:visibility 0s .4s}
+.zone.ghid{display:none}
+.zone.flash{animation:flash 1.1s var(--ease)}
+@keyframes flash{0%,100%{box-shadow:var(--sh)}30%{box-shadow:0 0 0 4px var(--ok),0 18px 40px -14px color-mix(in srgb,var(--ok) 60%,transparent);transform:translateY(-3px)}}
+.sticky{position:sticky;top:10px;z-index:15;height:0}
+.sti{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 16px;box-shadow:var(--sh2);transform:translateY(-140%);opacity:0;pointer-events:none;transition:transform .35s var(--ease),opacity .25s}
+.sticky.on .sti{transform:none;opacity:1;pointer-events:auto}
+.sti b{font-size:17px;white-space:nowrap}
+.stb{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden;min-width:30px}
+.stb i{display:block;height:100%;width:0;background:var(--ok);transition:width .6s var(--ease)}
+#stNext{min-height:42px;border-radius:13px;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:14px;padding:0 10px 0 14px;max-width:62%}
+#stNext span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stNext:disabled{background:var(--okbg);color:var(--okink);border-color:transparent;opacity:1}
 .zh h2{font-size:21px;font-weight:700}
 .zh h2 small{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:3px}
-.gh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 2px -4px;animation:rise .4s var(--ease) both}
+.gh{grid-column:1/-1;margin:10px 0 -4px;animation:rise .4s var(--ease) both;cursor:pointer;border-radius:16px;padding:4px 2px}
+.ght{display:flex;align-items:center;gap:10px}
+.ght h3{flex:1}
+.gh .chev{display:block;transform:rotate(180deg)}
+.gh.closed .chev{transform:none}
+.gbar{display:block;height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}
+.gbar b{display:block;height:100%;width:0;background:var(--ok);transition:width .6s var(--ease)}
+.gh.closed{background:var(--panel);border:1px solid var(--line);padding:14px 16px;margin-bottom:0}
 .gh:first-child{margin-top:0}
 .gh h3{font-size:22px;font-weight:800}
 .gc{font-size:14px;font-weight:700;padding:5px 12px;border-radius:30px;background:var(--accbg);color:var(--acc)}
@@ -220,6 +252,7 @@ section.view{animation:rise .45s var(--ease)}
   <div class="ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="42"/><circle class="fg" id="ringFg" cx="50" cy="50" r="42"/></svg><b id="ringNum">0</b></div>
   <div><h2 id="heroT">Начинаем обход</h2><p><b id="pCount">…</b> зон проверено</p><p id="onShift" class="onshift" hidden></p><div class="bar" aria-hidden="true"><i id="pBar"></i></div></div>
  </div>
+ <div class="sticky" id="sticky" aria-hidden="true"><div class="sti"><b id="stCount"></b><span class="stb"><i id="stBar"></i></span><button type="button" id="stNext" tabindex="-1"><span id="stName"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
  <div id="zones" class="grid"></div>
 </section>
 
@@ -287,7 +320,14 @@ section.view{animation:rise .45s var(--ease)}
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh"><h3 id="shT"></h3><p class="muted" id="shSub"></p><div id="shList"></div><div class="acts"><button type="button" id="shClose" class="primary" style="flex:1">Готово</button></div></div></div>
 
 <style>
-.cm{margin-top:4px;border-top:1px dashed var(--line);padding-top:12px}
+.cm{margin-top:2px;border-top:1px dashed var(--line);padding-top:10px}
+.cmt{min-height:38px;border:0;background:transparent;padding:0 6px;margin-left:-6px;color:var(--mute);font-size:14px;gap:6px}
+.cmt svg{width:18px;height:18px}
+.cmn{background:var(--ink);color:var(--bg);font-size:12px;border-radius:20px;padding:1px 7px;min-width:20px}
+.cmn:empty{display:none}
+.cm .cmf{display:none}
+.cm.open .cmf{display:flex;animation:rise .25s var(--ease)}
+.cm .cml{margin-top:4px}
 .cml:empty{display:none}
 .cm h4{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px}
 .cml{display:flex;flex-direction:column;gap:8px}
@@ -638,8 +678,10 @@ const activeZones=()=>zones.filter(z=>z.active);
 const zname=z=>z?(z.section?z.section+' · '+z.name:z.name):'Удалённая зона';
 function buildCards(){
  let prevSec='';
- $('#zones').innerHTML=activeZones().map((z,i)=>{const sec=z.section||'';const head=sec&&sec!==prevSec?`<div class="gh" data-sec="${esc(sec)}"><h3>${esc(sec)}</h3><span class="gc"></span></div>`:'';const gap=!sec&&prevSec?'<div class="gend"></div>':'';prevSec=sec;return gap+head+`<article class="zone${sec?' ing':''}" id="z-${esc(z.id)}" data-z="${esc(z.id)}" style="--i:${i}">
-<div class="zh"><h2>${sec?'<small>'+esc(sec)+'</small>':''}${esc(z.name)}</h2><span class="st"></span></div>
+ $('#zones').innerHTML=activeZones().map((z,i)=>{const sec=z.section||'';const head=sec&&sec!==prevSec?`<div class="gh" role="button" tabindex="0" data-sec="${esc(sec)}"><div class="ght"><h3>${esc(sec)}</h3><span class="gc"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><i class="gbar"><b></b></i></div>`:'';const gap=!sec&&prevSec?'<div class="gend"></div>':'';prevSec=sec;return gap+head+`<article class="zone${sec?' ing':''}" id="z-${esc(z.id)}" data-z="${esc(z.id)}" style="--i:${i}">
+<div class="zh" role="button" tabindex="-1"><h2>${sec?'<small>'+esc(sec)+'</small>':''}${esc(z.name)}</h2><div class="zr"><span class="st"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></div>
+<div class="zsum"></div>
+<div class="zb"><div class="zbi">
 ${z.hint?`<p class="hint">${esc(z.hint)}</p>`:''}
 <div class="ph"></div>
 <label class="btn primary cam"><input type="file" accept="image/*" capture="environment" multiple><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Сделать фото</label>
@@ -647,7 +689,8 @@ ${z.hint?`<p class="hint">${esc(z.hint)}</p>`:''}
 <textarea rows="2" maxlength="500" placeholder="Что не так: например, 3 йогурта на списание" aria-label="Что не так" hidden></textarea>
 <button type="button" class="done go">Зона проверена</button>
 <p class="err" role="alert" hidden></p>
-<div class="cm" data-s="${esc(shift)}" data-z="${esc(z.id)}"><h4>Комментарии</h4><div class="cml"></div>${cmForm()}</div>
+${cmBox(shift,z.id)}
+</div></div>
 </article>`}).join('')||'<p class="muted">Зон пока нет. Менеджер добавляет их во вкладке «Зоны».</p>';
  activeZones().forEach(z=>updCard(z.id));progress();
 }
@@ -681,6 +724,35 @@ function updCard(zid){
  const ta=el.querySelector('textarea');ta.hidden=dr.status!=='issue';if(document.activeElement!==ta)ta.value=dr.note;
  refreshCm(shift,zid);
  const done=el.querySelector('.done');done.textContent=c?'Сохранить изменения':'Зона проверена';done.disabled=!!busy[zid];
+ const u=ui[zid]||(ui[zid]={});
+ const ae=document.activeElement,typing=el.contains(ae)&&ae.matches('input,textarea');
+ const col=!!c&&u.open!==true&&!dr.dirty&&!busy[zid]&&!typing;
+ el.classList.toggle('collapsed',col);el.querySelector('.zh').tabIndex=c?0:-1;el.querySelector('.zh').setAttribute('aria-expanded',String(!col));
+ const nc=cmFor(shift,zid).length;
+ el.querySelector('.zsum').textContent=c?[ph.length+' фото',c.status==='issue'?'есть проблема':'',nc?nc+' комм.':''].filter(Boolean).join(' · '):'';
+ el.classList.toggle('iss',c?.status==='issue');
+}
+const ui={},gOpen={};
+function toggleZone(zid){const el=document.getElementById('z-'+zid);if(!el||!checks[zid])return;ui[zid]={open:el.classList.contains('collapsed')};updCard(zid)}
+function nextZone(after){
+ const z=activeZones(),i=after?z.findIndex(x=>x.id===after):-1;
+ return [...z.slice(i+1),...z.slice(0,i+1)].find(x=>!checks[x.id]);
+}
+function goTo(zid,flash){
+ const z=zones.find(x=>x.id===zid);if(!z)return;
+ if(z.section&&gOpen[z.section]===false){gOpen[z.section]=true;applyGroups()}
+ const el=document.getElementById('z-'+zid);if(!el)return;
+ el.scrollIntoView({behavior:motion?'smooth':'auto',block:'center'});
+ if(flash){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+}
+function applyGroups(){
+ document.querySelectorAll('#zones .gh').forEach(h=>{
+  const sec=h.dataset.sec,g=activeZones().filter(x=>(x.section||'')===sec),d=g.filter(x=>checks[x.id]).length;
+  if(gOpen[sec]===undefined&&g.length&&d===g.length)gOpen[sec]=false;
+  const open=gOpen[sec]!==false;h.classList.toggle('closed',!open);h.setAttribute('aria-expanded',String(open));
+  h.querySelector('.gbar b').style.width=(g.length?d/g.length*100:0)+'%';
+  g.forEach(x=>{const el=document.getElementById('z-'+x.id);if(el)el.classList.toggle('ghid',!open)});
+ });
 }
 let lastDone=-1;
 function progress(){
@@ -694,6 +766,7 @@ function progress(){
  document.querySelectorAll('#zones .gh').forEach(h=>{const g=z.filter(x=>(x.section||'')===h.dataset.sec),d=g.filter(x=>checks[x.id]).length,el=h.querySelector('.gc');el.textContent=d+' из '+g.length;el.classList.toggle('ok',d===g.length)});
  if(full&&lastDone>=0&&lastDone<n){confetti();toast('Смена закрыта, все зоны проверены')}
  lastDone=n;
+ applyGroups();sticky();
 }
 function zerr(zid,s){const e=document.getElementById('z-'+zid)?.querySelector('.err');if(e)say(e,s)}
 
@@ -732,9 +805,9 @@ async function markDone(zid,btn){
  const dr=draft[zid];
  if(!photos.some(p=>p.zone_id===zid))return zerr(zid,'Сначала сделайте хотя бы одно фото зоны.');
  if(dr.status==='issue'&&!dr.note.trim())return zerr(zid,'Напишите, что не так.');
- zerr(zid,'');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Сохраняю…';
+ zerr(zid,'');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Сохраняю…';btn.blur();
  const {data,error}=await sb.from('checks').upsert({shift,zone_id:zid,user_id:me.id,status:dr.status,note:dr.status==='issue'?dr.note.trim():''},{onConflict:'shift,zone_id'}).select().single();
- if(error)zerr(zid,'Не сохранилось: '+ru(error));else{const z=zones.find(x=>x.id===zid);const first=!checks[zid];checks[zid]=data;draft[zid].dirty=false;people[me.id]=me;if(navigator.vibrate)navigator.vibrate(30);if(first&&activeZones().some(x=>x.id!==zid&&!checks[x.id]))toast(zname(z)+': проверено');else if(!first)toast('Изменения сохранены')}
+ if(error)zerr(zid,'Не сохранилось: '+ru(error));else{const z=zones.find(x=>x.id===zid);const first=!checks[zid];checks[zid]=data;draft[zid].dirty=false;people[me.id]=me;if(navigator.vibrate)navigator.vibrate(30);if(first&&activeZones().some(x=>x.id!==zid&&!checks[x.id]))toast(zname(z)+': проверено');else if(!first)toast('Изменения сохранены');ui[zid]={open:false};if(first){const nx=nextZone(zid);if(nx)setTimeout(()=>goTo(nx.id,true),650)}}
  updCard(zid);progress();
 }
 $('#zones').addEventListener('change',e=>{
@@ -742,12 +815,29 @@ $('#zones').addEventListener('change',e=>{
  const zid=inp.closest('.zone').dataset.z;if(inp.files?.length)addPhotos(zid,inp.files);inp.value='';
 });
 $('#zones').addEventListener('click',e=>{
+ const gh=e.target.closest('.gh');if(gh){const sec=gh.dataset.sec;gOpen[sec]=gh.classList.contains('closed');applyGroups();return}
  const zone=e.target.closest('.zone');if(!zone)return;const zid=zone.dataset.z;
+ if(e.target.closest('.zh,.zsum')&&checks[zid])return toggleZone(zid);
  const th=e.target.closest('.th');if(th)return openPhoto(th.dataset.path);
  const s=e.target.closest('.seg button');if(s){draft[zid].status=s.dataset.s;draft[zid].dirty=true;zerr(zid,'');updCard(zid);if(s.dataset.s==='issue')zone.querySelector('textarea').focus();return}
  const d=e.target.closest('.done');if(d)markDone(zid,d);
 });
+$('#zones').addEventListener('keydown',e=>{
+ if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest('.zh,.gh');if(!h||e.target!==h)return;e.preventDefault();h.click();
+});
 $('#zones').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){const d=draft[e.target.closest('.zone').dataset.z];d.note=e.target.value;d.dirty=true}});
+
+/* ---------- Плавающая панель ---------- */
+let heroSeen=true;
+new IntersectionObserver(es=>{heroSeen=es[0].isIntersecting;sticky()},{rootMargin:'-60px 0px 0px 0px'}).observe($('#hero'));
+function sticky(){
+ const z=activeZones(),n=z.filter(x=>checks[x.id]).length,nx=nextZone(null),st=$('#sticky');
+ const on=!heroSeen&&view==='smena'&&z.length>0;
+ st.classList.toggle('on',on);st.setAttribute('aria-hidden',String(!on));$('#stNext').tabIndex=on?0:-1;
+ $('#stCount').textContent=n+' из '+z.length;$('#stBar').style.width=(z.length?n/z.length*100:0)+'%';
+ $('#stName').textContent=nx?'Дальше: '+nx.name:'Все проверены';$('#stNext').disabled=!nx;
+}
+$('#stNext').onclick=()=>{const nx=nextZone(null);if(nx)goTo(nx.id,true)};
 
 /* ---------- Люди ---------- */
 const people={};
@@ -790,7 +880,7 @@ async function loadReport(){
    const zn=zones.find(x=>x.id===id),r=cs.find(x=>x.zone_id===id),zp=ps.filter(x=>x.zone_id===id),name=zname(zn);
    const cls=r?(r.status==='issue'?'iss':'ok'):'miss';
    const line=r?`${hm(r.done_at)} · ${(people[r.user_id]?.name||'Сотрудник')+(people[r.user_id]?.deleted?' (удалён)':'')} · ${zp.length} фото${r.status==='issue'?' · есть проблема':''}`:(zp.length?`Не отмечена, ${zp.length} фото`:(now?'Ещё не проверено':'Не проверено'));
-   const cm=`<div class="cm" data-s="${esc(n)}" data-z="${esc(id)}"><h4>Комментарии${cmFor(n,id).length?' · '+cmFor(n,id).length:''}</h4><div class="cml">${cmList(n,id)}</div>${cmForm()}</div>`;
+   const cm=cmBox(n,id,true);
    return `<div class="row ${cls}"><div class="rn"><b>${esc(name)}</b><span>${esc(line)}</span>${r?.note?`<p>${esc(r.note)}</p>`:''}</div><div class="ph">${zp.map(x=>thumb(x,name)).join('')}</div>${cm}</div>`;
   }).join('')+'</article>';
  }).join('');
@@ -941,6 +1031,7 @@ $('#fPass').addEventListener('submit',async e=>{
 /* ---------- Комментарии к проблемам ---------- */
 let comments=[];
 const cmFor=(sh,z)=>comments.filter(c=>c.shift===sh&&c.zone_id===z).sort((a,b)=>a.created_at<b.created_at?-1:1);
+const cmBox=(sh,z,fill)=>{const n=cmFor(sh,z).length;return `<div class="cm${n?' has':''}" data-s="${esc(sh)}" data-z="${esc(z)}"><button type="button" class="cmt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>${n?'Комментарии':'Комментарий'}</span><b class="cmn">${n||''}</b></button><div class="cml">${fill?cmList(sh,z):''}</div>${cmForm()}</div>`};
 const cmForm=()=>`<form class="cmf" novalidate><input maxlength="500" placeholder="Написать комментарий…" aria-label="Комментарий" enterkeyhint="send"><button type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>`;
 function cmList(sh,z){
  const l=cmFor(sh,z);
@@ -948,8 +1039,11 @@ function cmList(sh,z){
   return `<div class="cmi${mine?' me':''}${p?.role==='manager'?' mg':''}" data-id="${esc(c.id)}"><div class="w">${esc((p?.name||'Сотрудник')+(p?.role==='manager'?' · менеджер':''))} · ${esc(hm(c.created_at))}${mine||isMgr()?'<button type="button" class="x" aria-label="Удалить комментарий">×</button>':''}</div><div class="t">${esc(c.body)}</div></div>`}).join('');
 }
 function refreshCm(sh,z){
- document.querySelectorAll('.cm').forEach(el=>{if(el.dataset.s===sh&&el.dataset.z===z){const html=cmList(sh,z),l=el.querySelector('.cml');if(l._h!==html){l.innerHTML=html;l._h=html}}});
+ const n=cmFor(sh,z).length;
+ document.querySelectorAll('.cm').forEach(el=>{if(el.dataset.s===sh&&el.dataset.z===z){const html=cmList(sh,z),l=el.querySelector('.cml');if(l._h!==html){l.innerHTML=html;l._h=html}
+  el.classList.toggle('has',!!n);el.querySelector('.cmn').textContent=n||'';el.querySelector('.cmt span').textContent=n?'Комментарии':'Комментарий'}});
 }
+document.addEventListener('click',e=>{const t=e.target.closest('.cmt');if(!t)return;const box=t.closest('.cm');const open=!box.classList.contains('open');box.classList.toggle('open',open);if(open)setTimeout(()=>box.querySelector('.cmf input').focus(),60)});
 async function loadComments(from,to){
  const q=await sb.from('issue_comments').select('*').gte('shift',from).lte('shift',to);
  if(q.error){cmOff=/issue_comments|schema cache|does not exist/i.test(q.error.message);return}
@@ -966,7 +1060,7 @@ document.addEventListener('submit',async e=>{
  const {data,error}=await sb.from('issue_comments').insert({shift:box.dataset.s,zone_id:box.dataset.z,user_id:me.id,body:t}).select().single();
  b.disabled=false;
  if(error)return toast('Не отправилось: '+ru(error));
- inp.value='';people[me.id]=people[me.id]||me;comments.push(data);refreshCm(box.dataset.s,box.dataset.z);
+ inp.value='';people[me.id]=people[me.id]||me;comments.push(data);refreshCm(box.dataset.s,box.dataset.z);box.classList.add('open');if(view==='smena')updCard(box.dataset.z);
 });
 document.addEventListener('click',async e=>{
  const x=e.target.closest('.cmi .x');if(!x)return;
