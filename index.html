@@ -326,6 +326,7 @@ button,.btn,nav a{position:relative;overflow:hidden}
   <p class="err" id="fErr2" role="alert" hidden></p>
  </div>
 </section>
+<div id="psheet" hidden role="dialog" aria-modal="true" aria-labelledby="pT"><div class="sh" id="psh"></div></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh"><h3 id="shT"></h3><p class="muted" id="shSub"></p><div id="shList"></div><div class="acts"><button type="button" id="shClose" class="primary" style="flex:1">Готово</button></div></div></div>
 
 <style>
@@ -440,6 +441,52 @@ button,.btn,nav a{position:relative;overflow:hidden}
 .chk input:checked::after{transform:translateX(20px)}
 </style>
 <section id="v-ludi" class="view" hidden>
+ <style>
+ .srch{position:relative;margin:6px 0 10px}
+ .srch svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--mute)}
+ .srch input{padding-left:42px}
+ .fch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding-bottom:2px}
+ .fch button{flex:none;min-height:38px;border-radius:30px;font-size:14px;padding:0 14px}
+ .fch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ .fch b{font-weight:800;margin-left:2px;opacity:.7}
+ .prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:16px;padding:10px 12px;margin-bottom:6px;min-height:62px;justify-content:flex-start;font-weight:500;animation:rise .35s var(--ease) both}
+ .prow:hover{background:color-mix(in srgb,var(--panel2) 70%,var(--line))}
+ .prow .av{width:42px;height:42px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+ .prow .nm{flex:1;min-width:0}
+ .prow .nm b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .prow .nm span{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .prow.off{opacity:.55}
+ .pp{font-size:12px;font-weight:700;padding:4px 10px;border-radius:30px;white-space:nowrap;flex:none}
+ .pp.g{background:var(--okbg);color:var(--okink)}.pp.y{background:light-dark(#fdf1d8,#3a2c0e);color:light-dark(#854f0b,#f2c66d)}.pp.r{background:var(--accbg);color:var(--acc)}.pp.k{background:var(--ink);color:var(--bg)}
+ .prow .chv{color:var(--mute);font-size:20px;flex:none}
+ #psheet{position:fixed;inset:0;z-index:35;background:rgba(10,9,8,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+ #psheet .sh{background:var(--panel);width:min(100%,520px);border-radius:26px 26px 0 0;padding:20px 20px max(24px,env(safe-area-inset-bottom));max-height:90vh;overflow:auto;animation:up .35s var(--ease)}
+ @media(min-width:721px){#psheet{align-items:center}#psheet .sh{border-radius:26px}}
+ .pbig{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+ .pbig .av{width:60px;height:60px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;flex:none;animation:pop .45s var(--spring)}
+ .pbig h3{font-size:22px;font-weight:800}
+ .pbig p{margin:2px 0 0;color:var(--mute);font-size:14px}
+ .pst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+ .pst div{background:var(--panel2);border-radius:14px;padding:10px 12px;animation:rise .4s var(--ease) both}
+ .pst div:nth-child(2){animation-delay:.05s}.pst div:nth-child(3){animation-delay:.1s}.pst div:nth-child(4){animation-delay:.15s}
+ .pst b{display:block;font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+ .pst span{font-size:12px;color:var(--mute)}
+ .pnx{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+ .pnx span{background:var(--panel2);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:600}
+ .pact{border-top:1px solid var(--line)}
+ .pa{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:54px;padding:0 2px;font-weight:500;font-size:16px;text-align:left}
+ .pa .rt{color:var(--mute);font-size:14px;font-weight:600}
+ .pa.red{color:var(--acc)}
+ .pa.red.sure{background:var(--accbg);font-weight:700}
+ .pa.green .rt{color:var(--ok)}
+ .pexp{padding:6px 0 12px;animation:rise .25s var(--ease)}
+ .pwd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--okbg);color:var(--okink);border-radius:14px;padding:12px 14px;margin:6px 0 10px;font-family:ui-monospace,monospace;font-size:17px;font-weight:700}
+ </style>
+ <div class="box"><h2>Все сотрудники</h2>
+  <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pq" type="search" placeholder="Поиск по имени или логину" autocomplete="off" aria-label="Поиск сотрудника"></div>
+  <div class="fch" id="pf" role="group" aria-label="Фильтр"></div>
+  <div id="people"><div class="sk" style="height:62px"></div><div class="sk" style="height:62px"></div></div>
+ </div>
  <div class="box">
   <h2>Новый сотрудник</h2>
   <p class="muted">Сотрудник войдёт на этот сайт со своим логином и паролем. Передайте их ему лично.</p>
@@ -454,7 +501,6 @@ button,.btn,nav a{position:relative;overflow:hidden}
    <p class="err" id="aErr" role="alert" hidden></p><p class="okmsg" id="aOk" role="status" hidden></p>
   </form>
  </div>
- <div class="box"><h2>Все сотрудники</h2><div id="people"><div class="sk" style="height:60px"></div><div class="sk" style="height:60px"></div></div></div>
 </section>
 
 <!-- Зоны -->
@@ -956,49 +1002,116 @@ async function loadReport(){
 $('#days').addEventListener('click',e=>{const th=e.target.closest('.th');if(th)openPhoto(th.dataset.path)});
 
 /* ---------- Сотрудники ---------- */
+let plist=[],pfilter='all',pstat={},pros={};
 async function loadPeople(){
- const {data,error}=await sb.from('profiles').select('*').order('active',{ascending:false}).order('name');
- if(error){$('#people').innerHTML=`<p class="err">${esc(ru(error))}</p>`;return}
- data.forEach(p=>people[p.id]=p);
- const list=data.filter(p=>!p.deleted);
- $('#people').innerHTML=list.map(p=>`<div class="person" data-id="${esc(p.id)}">
- <div class="ph1"><div><span class="ava">${esc((p.name.trim()[0]||'?').toUpperCase())}</span><div><b>${esc(p.name)}</b><div class="muted" style="font-size:14px">${esc(p.login)}</div></div></div><div><span class="tag${p.role==='manager'?' mg':''}">${p.role==='manager'?'Менеджер':'Смена'}</span> ${p.active?'':'<span class="tag off">Отключён</span>'}</div></div>
- <details class="edit"><summary>Изменить</summary>
-  <div class="f2"><div><label>Имя</label><input data-f="name" value="${esc(p.name)}"></div>
-  <div><label>Роль</label><select data-f="role"><option value="staff"${p.role==='staff'?' selected':''}>Сотрудник смены</option><option value="manager"${p.role==='manager'?' selected':''}>Менеджер</option></select></div>
-  <div><label>Новый пароль (если нужно сменить)</label><input data-f="pass" autocomplete="new-password"></div></div>
-  <label class="chk"><input type="checkbox" role="switch" data-f="active"${p.active?' checked':''}> Доступ включён</label>
-  <div class="acts"><button type="button" class="primary" data-a="save">Сохранить</button>${p.id===me.id?'':'<button type="button" class="danger" data-a="del">Удалить аккаунт</button>'}</div>
-  ${p.id===me.id?'':'<p class="muted" style="font-size:14px;margin:10px 0 0">«Доступ включён» выключает вход на время. «Удалить» — навсегда: логин освободится, а старые проверки останутся в отчётах.</p>'}
-  <p class="err" hidden></p><p class="okmsg" hidden></p>
- </details></div>`).join('');
+ const cur=shift,tm=addDays(shift,1),mFrom=shift.slice(0,8)+'01',since=addDays(shift,-90);
+ const [pr,ro,ch]=await Promise.all([
+  sb.from('profiles').select('*').order('name'),
+  sb.from('roster').select('shift,user_id').gte('shift',mFrom<cur?mFrom:cur).lte('shift',addDays(cur,40)),
+  sb.from('checks').select('shift,user_id,done_at,status').gte('shift',since)]);
+ if(pr.error){$('#people').innerHTML=`<p class="err">${esc(ru(pr.error))}</p>`;return}
+ pr.data.forEach(p=>people[p.id]=p);
+ plist=pr.data.filter(p=>!p.deleted);
+ const R=ro.error?[]:ro.data,C=ch.error?[]:ch.data;
+ pros={};R.forEach(x=>(pros[x.user_id]=pros[x.user_id]||[]).push(x.shift));
+ pstat={};C.forEach(x=>{const s=pstat[x.user_id]||(pstat[x.user_id]={zones:0,issues:0,last:'',nights:new Set()});s.zones++;if(x.status==='issue')s.issues++;if(x.done_at>s.last)s.last=x.done_at;s.nights.add(x.shift)});
+ renderPeople();
 }
-$('#people').addEventListener('click',async e=>{
- const d=e.target.closest('[data-a=del]');
- if(d){
-  const row=d.closest('.person'),id=row.dataset.id,er=row.querySelector('.err');say(er,'');
-  if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='Точно удалить '+(people[id]?.name||'')+'?';d.style.background='var(--acc)';d.style.color='#fff';setTimeout(()=>{if(d.isConnected&&!d.disabled){d.classList.remove('sure');d.textContent='Удалить аккаунт';d.style.background='';d.style.color=''}},5000);return}
-  d.disabled=true;d.innerHTML='<span class="spin"></span>Удаляю…';
-  const {error}=await sb.rpc('delete_staff',{p_id:id});
-  if(error){d.disabled=false;d.textContent='Удалить аккаунт';d.classList.remove('sure');d.style.background='';d.style.color='';return say(er,/schema cache|delete_staff/i.test(error.message)?'Сначала запустите в Supabase SQL для удаления аккаунтов.':ru(error))}
-  const nm=people[id]?.name||'Сотрудник';row.style.transition='opacity .3s,transform .3s';row.style.opacity='0';row.style.transform='translateX(-20px)';
-  toast(nm+' удалён');setTimeout(loadPeople,320);return;
+const pBadge=p=>{const r=pros[p.id]||[];
+ if(!p.active)return ['r','отключён'];
+ if(r.includes(shift))return ['g','сегодня'];
+ if(r.includes(addDays(shift,1)))return ['y','завтра'];
+ if(p.role==='manager')return ['k','менеджер'];return null};
+const ago=t=>{if(!t)return 'ещё не работал';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<=0?'был сегодня':d===1?'был вчера':'был '+d+' дн. назад'};
+const nightsWord=n=>n%10===1&&n%100!==11?'ночь':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'ночи':'ночей';
+function renderPeople(){
+ const q=$('#pq').value.trim().toLowerCase(),cur=shift,month=shift.slice(0,7);
+ const groups={all:plist,today:plist.filter(p=>p.active&&(pros[p.id]||[]).includes(cur)),mgr:plist.filter(p=>p.role==='manager'),off:plist.filter(p=>!p.active)};
+ const names={all:'Все',today:'Сегодня на смене',mgr:'Менеджеры',off:'Отключены'};
+ $('#pf').innerHTML=Object.keys(groups).filter(k=>k==='all'||groups[k].length).map(k=>`<button type="button" data-f="${k}" aria-pressed="${pfilter===k}">${names[k]} <b>${groups[k].length}</b></button>`).join('');
+ const list=(groups[pfilter]||plist).filter(p=>!q||p.name.toLowerCase().includes(q)||p.login.includes(q))
+  .sort((a,b)=>(b.active-a.active)||((pros[b.id]||[]).includes(cur)-(pros[a.id]||[]).includes(cur))||a.name.localeCompare(b.name));
+ $('#people').innerHTML=list.map((p,i)=>{const bd=pBadge(p),mn=(pros[p.id]||[]).filter(x=>x.startsWith(month)).length;
+  const sub=p.id===me.id?`${p.login} · вы`:!p.active?`${p.login} · ${ago(pstat[p.id]?.last)}`:`${p.login} · ${mn} ${nightsWord(mn)} в ${MONTHS_IN[+month.slice(5)-1]}`;
+  return `<button type="button" class="prow${p.active?'':' off'}" data-id="${esc(p.id)}" style="animation-delay:${Math.min(i,10)*35}ms"><span class="av" style="background:${colorOf(p.id)}">${esc(initial(p.name))}</span><span class="nm"><b>${esc(p.name)}</b><span>${esc(sub)}</span></span>${bd?`<span class="pp ${bd[0]}">${bd[1]}</span>`:''}<span class="chv" aria-hidden="true">›</span></button>`}).join('')
+  ||`<p class="muted">${q?'Никого не нашлось по «'+esc(q)+'».':'Здесь пока никого.'}</p>`;
+}
+const MONTHS_IN=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+$('#pq').addEventListener('input',renderPeople);
+$('#pf').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;pfilter=b.dataset.f;renderPeople()});
+$('#people').addEventListener('click',e=>{const b=e.target.closest('.prow');if(b)openPerson(b.dataset.id)});
+
+/* ---------- Карточка сотрудника ---------- */
+let pid='',pback=null;
+const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz',d='23456789',c=s=>s[crypto.getRandomValues(new Uint32Array(1))[0]%s.length];return c(a)+c(d)+c(a)+'-'+c(d)+c(d)+c(a)+'-'+c(a)+c(d)};
+async function openPerson(id){
+ pid=id;pback=document.activeElement;const p=people[id];if(!p)return;
+ const self=id===me.id,month=shift.slice(0,7),mn=(pros[id]||[]).filter(x=>x.startsWith(month)).length,st=pstat[id]||{zones:0,issues:0,nights:new Set()};
+ const next=(pros[id]||[]).filter(x=>x>=shift).sort().slice(0,6);
+ $('#psh').innerHTML=`<div class="pbig"><span class="av" style="background:${colorOf(id)}">${esc(initial(p.name))}</span><div><h3 id="pT">${esc(p.name)}</h3><p>${esc(p.login)} · ${p.role==='manager'?'менеджер':'сотрудник смены'}${p.active?'':' · отключён'}</p></div></div>
+ <div class="pst"><div><b>${mn}</b><span>${nightsWord(mn)} в ${MONTHS_IN[+month.slice(5)-1]}</span></div><div><b>${st.zones}</b><span>зон проверено за 90 дней</span></div><div><b>${st.issues}</b><span>проблем найдено</span></div><div><b id="pAvg">…</b><span>средний обход</span></div></div>
+ <div class="muted" style="font-size:13px">${next.length?'Ближайшие ночи':'В графике ближайших ночей нет'}</div>
+ <div class="pnx">${next.map(k=>`<span>${esc(label(k).replace('Ночь ',''))}${k===shift?' · сегодня':''}</span>`).join('')}</div>
+ <div class="pact">
+  <button type="button" class="pa" data-p="edit"><span>Изменить имя и роль</span><span class="rt">›</span></button>
+  <div class="pexp" id="pEdit" hidden><div class="f2"><div><label for="peName">Имя</label><input id="peName" maxlength="60" value="${esc(p.name)}"></div><div><label for="peRole">Роль</label><select id="peRole"${self?' disabled':''}><option value="staff"${p.role==='staff'?' selected':''}>Сотрудник смены</option><option value="manager"${p.role==='manager'?' selected':''}>Менеджер</option></select></div></div><div class="acts"><button type="button" class="primary" data-p="save">Сохранить</button></div></div>
+  <button type="button" class="pa green" data-p="pass"><span>Новый пароль</span><span class="rt">Создать и скопировать</span></button>
+  <div class="pexp" id="pPass" hidden></div>
+  ${self?'':`<label class="pa chk" style="margin:0;cursor:pointer"><span>Доступ включён</span><input type="checkbox" role="switch" id="pAct"${p.active?' checked':''}></label>
+  <button type="button" class="pa red" data-p="del"><span>Удалить аккаунт</span><span class="rt">›</span></button>`}
+ </div>
+ <p class="err" id="pErr2" role="alert" hidden></p>
+ <div class="acts"><button type="button" class="primary" data-p="close" style="flex:1">Готово</button></div>`;
+ $('#psheet').hidden=false;$('#psh').scrollTop=0;
+ $('#psh [data-p=close]').focus();
+ // средний обход: от первого фото до последней отметки за ночь
+ const since=addDays(shift,-90);
+ const [c,ph]=await Promise.all([sb.from('checks').select('shift,done_at').eq('user_id',id).gte('shift',since),sb.from('photos').select('shift,taken_at').eq('user_id',id).gte('shift',since)]);
+ const by={};(c.data||[]).forEach(x=>{const o=by[x.shift]||(by[x.shift]={a:x.done_at,b:x.done_at});if(x.done_at<o.a)o.a=x.done_at;if(x.done_at>o.b)o.b=x.done_at});
+ (ph.data||[]).forEach(x=>{const o=by[x.shift];if(o&&x.taken_at<o.a)o.a=x.taken_at});
+ const ds=Object.values(by).map(o=>(new Date(o.b)-new Date(o.a))/6e4).filter(m=>m>=1&&m<720);
+ const el=$('#pAvg');if(el&&pid===id){const m=ds.length?Math.round(ds.reduce((x,y)=>x+y,0)/ds.length):0;el.textContent=m?(m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин'):'—'}
+}
+function closePerson(){$('#psheet').hidden=true;pid='';pback?.focus?.()}
+$('#psheet').addEventListener('click',async e=>{
+ if(e.target.id==='psheet')return closePerson();
+ const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p,p=people[pid];say('#pErr2','');
+ if(a==='close')return closePerson();
+ if(a==='edit'){$('#pEdit').hidden=!$('#pEdit').hidden;if(!$('#pEdit').hidden)$('#peName').focus();return}
+ if(a==='save'){
+  const n=$('#peName').value.trim();if(!n)return say('#pErr2','Введите имя.');
+  b.disabled=true;const {error}=await sb.rpc('update_staff',{p_id:pid,p_name:n,p_role:$('#peRole').value,p_active:p.active});b.disabled=false;
+  if(error)return say('#pErr2',ru(error));
+  toast('Сохранено');if(pid===me.id){me.name=n;$('#me').textContent=me.name+(isMgr()?' · менеджер':'');$('#av').textContent=initial(n)}
+  await loadPeople();openPerson(pid);return;
  }
- const b=e.target.closest('[data-a=save]');if(!b)return;
- const row=b.closest('.person'),id=row.dataset.id,f=n=>row.querySelector(`[data-f=${n}]`);
- const er=row.querySelector('.err'),ok=row.querySelector('.okmsg');say(er,'');say(ok,'');
- const name=f('name').value.trim(),pass=f('pass').value;
- if(!name)return say(er,'Введите имя.');
- if(pass&&pass.length<6)return say(er,'Пароль: минимум 6 символов.');
- b.disabled=true;
- const r=await sb.rpc('update_staff',{p_id:id,p_name:name,p_role:f('role').value,p_active:f('active').checked});
- let e2=r.error;
- if(!e2&&pass){const r2=await sb.rpc('set_password',{p_id:id,p_password:pass});e2=r2.error}
- b.disabled=false;
- if(e2)return say(er,ru(e2));
- say(ok,pass?'Сохранено, новый пароль действует.':'Сохранено.');toast('Сотрудник сохранён');
- setTimeout(loadPeople,900);
+ if(a==='pass'){
+  const box=$('#pPass');
+  if(box.hidden){box.hidden=false;box.innerHTML=`<p class="muted" style="margin:0 0 8px;font-size:14px">Старый пароль перестанет работать. ${pid===me.id?'Новый понадобится вам при следующем входе.':'Сотрудник войдёт с новым.'}</p><div class="acts" style="margin-top:0"><button type="button" class="primary" data-p="passgo">Создать новый пароль</button></div>`;return}
+  return;
+ }
+ if(a==='passgo'){
+  const pw=genPass();b.disabled=true;b.innerHTML='<span class="spin"></span>Создаю…';
+  const {error}=await sb.rpc('set_password',{p_id:pid,p_password:pw});
+  if(error){b.disabled=false;b.textContent='Создать новый пароль';return say('#pErr2',ru(error))}
+  $('#pPass').innerHTML=`<div class="pwd"><span>${esc(pw)}</span></div><div class="acts" style="margin-top:0"><button type="button" class="primary" data-p="copy" data-t="${esc('Логин: '+p.login+'\nПароль: '+pw)}">Скопировать логин и пароль</button></div>`;
+  toast('Новый пароль создан');return;
+ }
+ if(a==='copy'){try{await navigator.clipboard.writeText(b.dataset.t);toast('Скопировано, можно вставить в WhatsApp')}catch(x){say('#pErr2','Не удалось скопировать: выделите пароль и скопируйте вручную.')}return}
+ if(a==='del'){
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.querySelector('span').textContent='Точно удалить '+p.name+'? Нажмите ещё раз';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.querySelector('span').textContent='Удалить аккаунт'}},5000);return}
+  b.disabled=true;const {error}=await sb.rpc('delete_staff',{p_id:pid});
+  if(error){b.disabled=false;return say('#pErr2',/schema cache|delete_staff/i.test(error.message)?'Сначала запустите в Supabase SQL для удаления аккаунтов.':ru(error))}
+  toast(p.name+' удалён');closePerson();loadPeople();
+ }
 });
+$('#psheet').addEventListener('change',async e=>{
+ if(e.target.id!=='pAct')return;const p=people[pid],on=e.target.checked;e.target.disabled=true;
+ const {error}=await sb.rpc('update_staff',{p_id:pid,p_name:p.name,p_role:p.role,p_active:on});e.target.disabled=false;
+ if(error){e.target.checked=!on;return say('#pErr2',ru(error))}
+ p.active=on;toast(on?'Доступ включён':'Доступ отключён');loadPeople();
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#psheet').hidden)closePerson()});
 $('#fAdd').addEventListener('submit',async e=>{
  e.preventDefault();const b=e.target.querySelector('button');say('#aErr','');say('#aOk','');
  const n=$('#aName').value.trim(),l=cleanLogin($('#aLogin').value),p=$('#aPass').value,role=$('#aRole').value;
